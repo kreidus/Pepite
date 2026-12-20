@@ -122,7 +122,7 @@ namespace Pepite
                 Id = "particules", Name = "Particules", Description = "Points reliés qui fuient la souris et battent au rythme des basses",
                 Props = new[]
                 {
-                    Color("color", "Couleur", "#f0b43c"), Color("bg", "Fond", "#0b0c10"),
+                    Color("color", "Couleur", "#f0b43c"), Color("bg", "Fond", "#000000"),
                     Range("density", "Nombre de particules", 120, 20, 300, 10), Range("speed", "Vitesse", 1, 0.1, 3, 0.1),
                     Range("size", "Taille", 2.5, 1, 6, 0.5), Bool("links", "Relier les particules", true),
                     Bool("audio", "Réagir à la musique", true)
@@ -133,7 +133,7 @@ namespace Pepite
                 Id = "aurore", Name = "Aurore", Description = "Voiles lumineux qui ondulent, suivent la souris et la musique",
                 Props = new[]
                 {
-                    Color("color1", "Couleur 1", "#1de9b6"), Color("color2", "Couleur 2", "#7c4dff"), Color("bg", "Fond", "#05060a"),
+                    Color("color1", "Couleur 1", "#1de9b6"), Color("color2", "Couleur 2", "#7c4dff"), Color("bg", "Fond", "#000000"),
                     Range("speed", "Vitesse", 1, 0.1, 4, 0.1), Bool("audio", "Réagir à la musique", true)
                 }
             },
@@ -142,7 +142,7 @@ namespace Pepite
                 Id = "etoiles", Name = "Étoiles", Description = "Voyage dans les étoiles, qui accélère avec les basses",
                 Props = new[]
                 {
-                    Color("color", "Couleur des étoiles", "#ffffff"), Color("bg", "Fond", "#000005"),
+                    Color("color", "Couleur des étoiles", "#ffffff"), Color("bg", "Fond", "#000000"),
                     Range("density", "Nombre d'étoiles", 600, 100, 2000, 50), Range("speed", "Vitesse", 1, 0.1, 5, 0.1),
                     Bool("trails", "Traînées", true), Bool("audio", "Réagir à la musique", true)
                 }
@@ -152,7 +152,7 @@ namespace Pepite
                 Id = "spectre", Name = "Spectre audio", Description = "Visualiseur de la musique qui joue sur le PC",
                 Props = new[]
                 {
-                    Color("color", "Couleur 1", "#f0b43c"), Color("color2", "Couleur 2", "#ff4d6d"), Color("bg", "Fond", "#08090d"),
+                    Color("color", "Couleur 1", "#f0b43c"), Color("color2", "Couleur 2", "#ff4d6d"), Color("bg", "Fond", "#000000"),
                     Range("bars", "Nombre de barres", 64, 16, 128, 8), Range("height", "Hauteur", 0.35, 0.1, 0.5, 0.05),
                     Bool("mirror", "Miroir (centré)", true), Bool("round", "Cercle", false)
                 }
