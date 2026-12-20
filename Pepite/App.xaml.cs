@@ -44,7 +44,8 @@ namespace Pepite
             }
             if (!isNew)
             {
-                Dialogs.Message(null, "Pépite est déjà lancé", "Regarde dans la zone de notification, à côté de l'horloge.");
+                // Already running: bring its window up instead (unless this was a silent start, e.g. with Windows).
+                if (!e.Args.Contains("--tray")) SignalRunningInstance(instanceName);
                 Shutdown();
                 return;
             }
@@ -63,6 +64,7 @@ namespace Pepite
 
             _main = new MainWindow();
             BuildTray();
+            ListenForOtherInstances(instanceName);
 
             int applyIdx = Array.IndexOf(e.Args, "--apply");
             if (applyIdx >= 0 && applyIdx + 1 < e.Args.Length && MediaKinds.IsAvailable(e.Args[applyIdx + 1]))
@@ -92,6 +94,38 @@ namespace Pepite
                 _tray?.ShowBalloonTip(3000, "Pépite est à jour", $"Version {Updater.Current.ToString(3)} installée.", Forms.ToolTipIcon.None);
             StartUpdates();
         }
+
+        // ---------------------------------------------------------------- Single instance
+
+        private EventWaitHandle _showSignal;
+        private RegisteredWaitHandle _showWait;
+
+        /// <summary>A second launch sets this event: the running Pépite then opens its window.</summary>
+        private void ListenForOtherInstances(string instanceName)
+        {
+            _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + ".Show");
+            _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal,
+                (s, timedOut) => Dispatcher.BeginInvoke(() => _main?.ShowFront()), null, Timeout.Infinite, executeOnlyOnce: false);
+        }
+
+        private static void SignalRunningInstance(string instanceName)
+        {
+            try
+            {
+                // This process was just started by the user, so it may hand foreground rights to the running one.
+                AllowSetForegroundWindow(-1 /* ASFW_ANY */);
+                using var signal = EventWaitHandle.OpenExisting(instanceName + ".Show");
+                signal.Set();
+            }
+            catch
+            {
+                // The running instance is an older version without the signal (or is closing): fall back to the old hint.
+                Dialogs.Message(null, "Pépite est déjà lancé", "Regarde dans la zone de notification, à côté de l'horloge.");
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int processId);
 
         // ---------------------------------------------------------------- Updates
 
@@ -266,6 +300,8 @@ namespace Pepite
         internal void Quit()
         {
             Wallpapers.CloseAll();
+            _showWait?.Unregister(null);
+            _showSignal?.Dispose();
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             _main.AllowClose = true;
             _main.Close();
