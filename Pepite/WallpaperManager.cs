@@ -53,8 +53,7 @@ namespace Pepite
         private Dictionary<string, string> _screens => Active.Screens;
 
         /// <summary>Wallpaper for all screens, on the desktop being shown.</summary>
-        public string DefaultPath { get => Active.Current; private set => Active.Current = value; }
-        public IReadOnlyDictionary<string, string> ScreenOverrides => _screens;
+        private string DefaultPath { get => Active.Current; set => Active.Current = value; }
 
         /// <summary>What desktops without their own wallpapers show (saved as Settings.Current / Screens).</summary>
         public Assignment CommonAssignment => _common.Clone();
@@ -83,11 +82,6 @@ namespace Pepite
             Rebuild(force: false);
         }
 
-        /// <summary>Number of windows set aside (for tests and diagnostics).</summary>
-        public int ParkedCount => _parked.Count;
-        public int WindowCount => _windows.Count;
-        /// <summary>Raised after each desktop switch with what it cost (milliseconds, windows opened, windows reused).</summary>
-        public event Action<string, long, int, int> DesktopSwitched;
         public Stretch CurrentStretch { get; private set; } = Stretch.UniformToFill;
         public double Volume { get; private set; }
         public bool PauseOnFullscreen { get; set; } = true;
@@ -206,7 +200,6 @@ namespace Pepite
             var (opened, reused) = Rebuild(force: false, park: true);
             sw.Stop();
             DesktopHost.Log($"desktop {id}: {sw.ElapsedMilliseconds} ms, opened {opened}, reused {reused}, parked {_parked.Count}");
-            DesktopSwitched?.Invoke(id, sw.ElapsedMilliseconds, opened, reused);
         }
 
         /// <summary>Hides and pauses a window instead of closing it.</summary>

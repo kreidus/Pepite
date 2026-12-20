@@ -24,7 +24,6 @@ namespace Pepite
             public Version Version;
             public string ExeUrl;
             public string Sha256;
-            public string PageUrl;
         }
 
         private static readonly HttpClient Http = CreateClient();
@@ -72,7 +71,7 @@ namespace Pepite
             version = new Version(version.Major, version.Minor, Math.Max(0, version.Build));
             if (version <= Current) return null;
 
-            var release = new Release { Version = version, PageUrl = root.GetProperty("html_url").GetString() };
+            var release = new Release { Version = version };
             foreach (var asset in root.GetProperty("assets").EnumerateArray())
             {
                 if (!string.Equals(asset.GetProperty("name").GetString(), "Pepite.exe", StringComparison.OrdinalIgnoreCase)) continue;

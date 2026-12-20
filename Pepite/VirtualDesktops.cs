@@ -86,7 +86,7 @@ namespace Pepite
     /// Explorer's registry writes don't reliably wake a change notification, so the values are read
     /// every 100 ms (one small registry read). Bursts of quick switches are merged into one notification.
     /// </summary>
-    internal sealed class VirtualDesktopWatcher : IDisposable
+    internal sealed class VirtualDesktopWatcher
     {
         private readonly DispatcherTimer _poll;
         private readonly TimeSpan _settle;
@@ -131,7 +131,5 @@ namespace Pepite
             }
             catch { return null; }
         }
-
-        public void Dispose() => _poll.Stop();
     }
 }
