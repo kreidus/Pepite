@@ -10,6 +10,14 @@ Télécharge **Pepite.exe** depuis la [dernière version](https://github.com/tho
 
 Le fichier n'est pas signé numériquement : au premier lancement, Windows SmartScreen peut afficher un avertissement. Clique alors sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
+## Soutenir le projet
+
+Pépite est gratuit. S'il te plaît et que tu veux encourager son développement, tu peux faire un don sur PayPal :
+
+[![Faire un don avec PayPal](https://img.shields.io/badge/Faire%20un%20don-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/kreidus)
+
+Merci !
+
 ## Scènes intégrées
 
 | Particules | Aurore |
