@@ -1,0 +1,85 @@
+# Compile Pepite.exe on GitHub.
+# - Every push to main and every pull request: build, and keep the .exe as a downloadable artifact.
+# - A tag like v1.2.0: build that version and create a draft release with the .exe attached.
+name: Compilation
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          else { $v = ([xml](Get-Content Pepite/Pepite.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Version: $v"
+
+      - name: Compiler
+        shell: pwsh
+        run: >
+          dotnet publish Pepite/Pepite.csproj -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true -p:DebugType=none
+          -p:Version=${{ steps.version.outputs.version }}
+          -o out
+
+      - name: Préparer les fichiers
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE, THIRD-PARTY-NOTICES.txt out/
+          Get-ChildItem out | Format-Table Length, Name -AutoSize
+          (Get-FileHash out/Pepite.exe -Algorithm SHA256).Hash | Tee-Object out/Pepite.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pepite-${{ steps.version.outputs.version }}
+          path: |
+            out/Pepite.exe
+            out/LICENSE
+            out/THIRD-PARTY-NOTICES.txt
+            out/Pepite.exe.sha256
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Créer la release (brouillon)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hash=$(cat dist/Pepite.exe.sha256 | tr -d '\r\n')
+          printf '%s\n\n%s\n\n%s\n' \
+            "Télécharge **Pepite.exe** ci-dessous et lance-le. Prérequis : Windows 10 ou 11 et le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)." \
+            "SHA-256 de \`Pepite.exe\` : \`$hash\`" \
+            "Licences : voir LICENSE et THIRD-PARTY-NOTICES.txt." > notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            dist/Pepite.exe dist/LICENSE dist/THIRD-PARTY-NOTICES.txt \
+            --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Pépite ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --generate-notes
