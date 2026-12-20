@@ -17,3 +17,6 @@ publish/
 .env
 *.pfx
 appsettings.*.local.json
+
+# Compiled app
+Pepite-build/
