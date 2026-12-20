@@ -66,10 +66,10 @@ namespace Pepite
             Background = R("Bg"), Foreground = R("Text"), BorderBrush = R("Hover"), CaretBrush = Brushes.White
         };
 
-        private static StackPanel Buttons(Window dlg, string okText, Func<bool> onOk)
+        private static StackPanel Buttons(Window dlg, string okText, Func<bool> onOk, string cancelText = "Annuler")
         {
             var ok = new Button { Content = okText, Style = (Style)Application.Current.FindResource("Accent"), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-            var cancel = new Button { Content = "Annuler", IsCancel = true };
+            var cancel = new Button { Content = cancelText, IsCancel = true };
             ok.Click += (s, e) => { if (onOk == null || onOk()) dlg.DialogResult = true; };
             var p = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
             p.Children.Add(ok);
@@ -143,13 +143,13 @@ namespace Pepite
         }
 
         /// <summary>Themed yes / cancel question. Returns true if the user confirmed.</summary>
-        public static bool Confirm(Window owner, string heading, string text, string yes)
+        public static bool Confirm(Window owner, string heading, string text, string yes, string no = "Annuler")
         {
             var panel = new StackPanel { Margin = new Thickness(20) };
             panel.Children.Add(Heading(heading));
             panel.Children.Add(Body(text));
             var dlg = Frame(owner, "Pépite", panel, 440);
-            panel.Children.Add(Buttons(dlg, yes, null));
+            panel.Children.Add(Buttons(dlg, yes, null, no));
             return dlg.ShowDialog() == true;
         }
 

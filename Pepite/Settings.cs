@@ -18,6 +18,10 @@ namespace Pepite
         public string Stretch { get; set; } = "UniformToFill";
         public double Volume { get; set; } = 0;
         public bool PauseOnFullscreen { get; set; } = true;
+        /// <summary>Pause a screen's wallpaper while windows cover its whole desktop.</summary>
+        public bool PauseWhenHidden { get; set; } = true;
+        /// <summary>Look for new versions on GitHub and install them. null: not asked yet (asked once, on first start).</summary>
+        public bool? AutoUpdate { get; set; }
         /// <summary>YouTube quality cap: 720, 1080, 1440, or 0 for the best available.</summary>
         public int YouTubeMaxHeight { get; set; } = 1080;
         /// <summary>Forward mouse moves and clicks on the empty desktop to web/scene wallpapers.</summary>

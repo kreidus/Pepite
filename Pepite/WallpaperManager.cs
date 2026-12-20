@@ -36,16 +36,28 @@ namespace Pepite
         private bool _userPaused;
         private bool _interactive = true;
         private string _fullscreenDevice;
+        private HashSet<string> _hiddenDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private bool _pauseWhenHidden = true;
+        private readonly WindowChangeWatcher _windowWatcher;
 
         public string DefaultPath { get; private set; }
         public IReadOnlyDictionary<string, string> ScreenOverrides => _screens;
         public Stretch CurrentStretch { get; private set; } = Stretch.UniformToFill;
         public double Volume { get; private set; }
         public bool PauseOnFullscreen { get; set; } = true;
+
+        /// <summary>Pause a screen's wallpaper while windows cover its whole desktop.</summary>
+        public bool PauseWhenHidden
+        {
+            get => _pauseWhenHidden;
+            set { _pauseWhenHidden = value; CheckScreens(); }
+        }
         /// <summary>YouTube quality cap in pixels (0 = none). Set it before Load, or use SetYouTubeQuality.</summary>
         public int YouTubeMaxHeight { get; set; } = 1080;
         public bool IsActive => _windows.Count > 0;
         public bool IsUserPaused => _userPaused;
+        /// <summary>A game or another app is fullscreen on one of the screens.</summary>
+        public bool FullscreenAppRunning => _fullscreenDevice != null;
 
         /// <summary>Forward the mouse to web/scene wallpapers.</summary>
         public bool Interactive
@@ -60,8 +72,9 @@ namespace Pepite
         {
             _systemWallpaper = DesktopHost.GetSystemWallpaper();
             _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-            _fullscreenTimer.Tick += (s, e) => CheckFullscreen();
+            _fullscreenTimer.Tick += (s, e) => CheckScreens();
             _fullscreenTimer.Start();
+            _windowWatcher = new WindowChangeWatcher(CheckScreens); // react quickly, the timer is the safety net
             _playlistTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _playlistTimer.Tick += (s, e) => TickPlaylists();
             _playlistTimer.Start();
@@ -333,7 +346,13 @@ namespace Pepite
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        private bool IsPaused(WallpaperWindow w) => _userPaused || (PauseOnFullscreen && w.Device == _fullscreenDevice);
+        private bool IsPaused(WallpaperWindow w) =>
+            _userPaused
+            || (PauseOnFullscreen && w.Device == _fullscreenDevice)
+            || (_pauseWhenHidden && _hiddenDevices.Contains(w.Device));
+
+        /// <summary>Screens whose wallpaper is paused because windows hide it (for the status line).</summary>
+        public int HiddenScreenCount => _pauseWhenHidden ? _windows.Count(w => _hiddenDevices.Contains(w.Device)) : 0;
 
         private void UpdatePause()
         {
@@ -385,15 +404,20 @@ namespace Pepite
             else _mouse.Disable();
         }
 
-        // ---------------------------------------------------------------- Pause when a game / app is fullscreen on that screen
+        // ---------------------------------------------------------------- Pause when a game is fullscreen or windows hide the desktop
 
-        private void CheckFullscreen()
+        private void CheckScreens()
         {
             if (_windows.Count == 0) return;
             string device = FullscreenDevice();
-            if (device == _fullscreenDevice) return;
+            HashSet<string> hidden;
+            try { hidden = _pauseWhenHidden ? DesktopCoverage.CoveredScreens() : new HashSet<string>(); }
+            catch { hidden = new HashSet<string>(); }
+            if (device == _fullscreenDevice && hidden.SetEquals(_hiddenDevices)) return;
             _fullscreenDevice = device;
+            _hiddenDevices = new HashSet<string>(hidden, StringComparer.OrdinalIgnoreCase);
             UpdatePause();
+            StateChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private static string FullscreenDevice()

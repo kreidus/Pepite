@@ -98,6 +98,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <StackPanel>
             <DockPanel Margin="0,0,0,14">
                 <Button x:Name="AccountBtn" DockPanel.Dock="Right" Content="Se connecter à YouTube"
                         Click="Account_Click" Margin="14,0,0,0" Padding="14,7"/>
@@ -108,6 +109,21 @@
                     <TextBlock Text="Pépite" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
                 </StackPanel>
             </DockPanel>
+
+            <!-- New version ready -->
+            <Border x:Name="UpdateBanner" Visibility="Collapsed" Background="#26F0B43C" BorderBrush="#66F0B43C"
+                    BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,14">
+                <DockPanel>
+                    <Button x:Name="UpdateLaterBtn" DockPanel.Dock="Right" Content="Plus tard" Click="UpdateLater_Click"
+                            Padding="12,6" Margin="8,0,0,0"/>
+                    <Button x:Name="UpdateNowBtn" DockPanel.Dock="Right" Style="{StaticResource Accent}"
+                            Content="Redémarrer et mettre à jour" Click="UpdateNow_Click" Padding="12,6"/>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               FontSize="16" Foreground="{StaticResource Gold}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+            </StackPanel>
 
             <DockPanel Grid.Row="1" Margin="0,0,0,14">
                 <TextBlock Text="Écran" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -164,8 +180,12 @@
                         <CheckBox x:Name="StartupCheck" Content="Lancer avec Windows" Click="StartupCheck_Click"/>
                         <CheckBox x:Name="FullscreenCheck" Content="Pause pendant les jeux"
                                   ToolTip="Met en pause le fond de l'écran où un jeu ou une appli est en plein écran" Click="FullscreenCheck_Click"/>
+                        <CheckBox x:Name="HiddenCheck" Content="Pause quand le bureau est caché" Click="HiddenCheck_Click"
+                                  ToolTip="Met en pause le fond d'un écran tant que des fenêtres (agrandies ou côte à côte) recouvrent tout son bureau"/>
                         <CheckBox x:Name="InteractiveCheck" Content="Fonds interactifs (souris)" Click="InteractiveCheck_Click"
                                   ToolTip="Les scènes et pages web réagissent aux mouvements et clics de la souris sur le bureau vide"/>
+                        <CheckBox x:Name="UpdateCheck" Content="Mises à jour automatiques" Click="UpdateCheck_Click"
+                                  ToolTip="Pépite cherche les nouvelles versions sur GitHub et les installe quand il tourne en arrière-plan"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="4" VerticalAlignment="Center">

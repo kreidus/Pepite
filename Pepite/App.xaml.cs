@@ -3,7 +3,9 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 namespace Pepite
@@ -13,6 +15,10 @@ namespace Pepite
         private Mutex _single;
         private Forms.NotifyIcon _tray;
         private Forms.ToolStripMenuItem _pauseItem, _nextItem;
+        private DispatcherTimer _updateTimer;
+        private Updater.Release _update;   // newer version found…
+        private string _updateFile;        // …and downloaded, ready to install
+        private bool _updateBusy;
         private MainWindow _main;
         internal Settings Settings { get; private set; }
         internal WallpaperManager Wallpapers { get; private set; }
@@ -28,6 +34,13 @@ namespace Pepite
             const string instanceName = "Pepite.SingleInstance";
 #endif
             _single = new Mutex(true, instanceName, out bool isNew);
+            bool afterUpdate = e.Args.Contains("--after-update");
+            if (!isNew && afterUpdate)
+            {
+                // Started by the previous version, which is quitting: wait for it.
+                try { isNew = _single.WaitOne(TimeSpan.FromSeconds(30)); }
+                catch (AbandonedMutexException) { isNew = true; }
+            }
             if (!isNew)
             {
                 Dialogs.Message(null, "Pépite est déjà lancé", "Regarde dans la zone de notification, à côté de l'horloge.");
@@ -41,6 +54,7 @@ namespace Pepite
             Wallpapers = new WallpaperManager
             {
                 PauseOnFullscreen = Settings.PauseOnFullscreen,
+                PauseWhenHidden = Settings.PauseWhenHidden,
                 YouTubeMaxHeight = Settings.YouTubeMaxHeight,
                 Interactive = Settings.Interactive
             };
@@ -73,6 +87,100 @@ namespace Pepite
             catch { }
 
             if (!e.Args.Contains("--tray")) _main.ShowFront();
+            if (afterUpdate)
+                _tray?.ShowBalloonTip(3000, "Pépite est à jour", $"Version {Updater.Current.ToString(3)} installée.", Forms.ToolTipIcon.None);
+            StartUpdates();
+        }
+
+        // ---------------------------------------------------------------- Updates
+
+        private void StartUpdates()
+        {
+            if (!Updater.Supported) return;
+            Updater.CleanUp();
+            After(TimeSpan.FromSeconds(30), Updater.CleanUp); // the previous version may still be closing
+            After(TimeSpan.FromSeconds(20), () => { AskAboutUpdates(); _ = CheckForUpdateAsync(manual: false); });
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _updateTimer.Tick += (s, e) => _ = CheckForUpdateAsync(manual: false);
+            _updateTimer.Start();
+            // A version downloaded while the window was open installs once it goes back to the tray.
+            _main.IsVisibleChanged += (s, e) => { if (!_main.IsVisible && _updateFile != null && Settings.AutoUpdate == true) TryInstallQuietly(); };
+        }
+
+        /// <summary>Pépite only goes online on its own once the user said yes (see the privacy policy).</summary>
+        private void AskAboutUpdates()
+        {
+            if (Settings.AutoUpdate != null) return;
+            Settings.AutoUpdate = Dialogs.Confirm(_main, "Mises à jour automatiques ?",
+                "Pépite peut vérifier de temps en temps sur GitHub s'il existe une nouvelle version, et l'installer tout seul " +
+                "quand il tourne en arrière-plan. Il ne transmet rien d'autre.\n\nTu pourras changer d'avis dans les réglages.",
+                "Activer", "Non merci");
+            Settings.Save();
+            _main.RefreshUpdateOption();
+        }
+
+        private static void After(TimeSpan delay, Action action)
+        {
+            var t = new DispatcherTimer { Interval = delay };
+            t.Tick += (s, e) => { t.Stop(); action(); };
+            t.Start();
+        }
+
+        /// <summary>Looks for a new version and downloads it. <paramref name="manual"/>: asked from the menu, so report the result.</summary>
+        internal async Task CheckForUpdateAsync(bool manual)
+        {
+            if (_updateBusy || !Updater.Supported || (!manual && Settings.AutoUpdate != true)) return;
+            _updateBusy = true;
+            try
+            {
+                if (_updateFile == null)
+                {
+                    _update = await Updater.CheckAsync();
+                    if (_update == null)
+                    {
+                        if (manual) Dialogs.Message(_main, "Pépite est à jour", $"Tu as déjà la dernière version ({Updater.Current.ToString(3)}).");
+                        return;
+                    }
+                    _updateFile = await Updater.DownloadAsync(_update);
+                }
+                if (manual) { _main.ShowFront(); OfferUpdate(); }
+                else if (!_main.IsVisible) TryInstallQuietly();
+                else OfferUpdate();
+            }
+            catch (Exception ex)
+            {
+                DesktopHost.Log("update: " + ex.Message);
+                if (manual) Dialogs.Message(_main, "Mise à jour impossible", ex.Message);
+            }
+            finally { _updateBusy = false; }
+        }
+
+        private void OfferUpdate() =>
+            _main.ShowUpdate($"Pépite {_update.Version.ToString(3)} est prête à être installée.", InstallUpdate);
+
+        /// <summary>Running in the tray: update now, unless a game is on screen (then retry later).</summary>
+        private void TryInstallQuietly()
+        {
+            if (Wallpapers.FullscreenAppRunning) { After(TimeSpan.FromMinutes(10), TryInstallQuietly); return; }
+            if (_main.IsVisible) { OfferUpdate(); return; }
+            InstallUpdate();
+        }
+
+        private void InstallUpdate()
+        {
+            if (_updateFile == null) return;
+            try
+            {
+                SaveAssignments();
+                Updater.Install(_updateFile, showWindow: _main.IsVisible);
+            }
+            catch (Exception ex)
+            {
+                _updateFile = null; // download again next time
+                Dialogs.Message(_main, "Mise à jour impossible", ex.Message);
+                return;
+            }
+            Quit();
         }
 
         private void BuildTray()
@@ -97,6 +205,8 @@ namespace Pepite
                 SaveAssignments();
             });
             menu.Items.Add(new Forms.ToolStripSeparator());
+            if (Updater.Supported)
+                menu.Items.Add("Rechercher une mise à jour", null, (s, e) => _ = CheckForUpdateAsync(manual: true));
             menu.Items.Add("Quitter", null, (s, e) => Quit());
             foreach (Forms.ToolStripItem item in menu.Items)
                 if (item is Forms.ToolStripMenuItem mi) { mi.ForeColor = DarkMenuRenderer.Text; mi.Padding = new Forms.Padding(6, 5, 6, 5); }
@@ -144,6 +254,7 @@ namespace Pepite
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             _main.AllowClose = true;
             _main.Close();
+            try { _single?.ReleaseMutex(); } catch { } // lets an updated version start right away
             Shutdown();
         }
 

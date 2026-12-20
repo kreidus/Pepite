@@ -44,7 +44,8 @@ Merci !
 - **Des playlists** qui changent de fond à intervalle régulier, dans l'ordre ou au hasard.
 - **Plusieurs écrans** : le même fond partout, ou un fond différent par écran.
 - **Des fonds interactifs** : les scènes et pages web réagissent à la souris sur le bureau vide et au son du PC.
-- **Une pause automatique** quand un jeu ou une application passe en plein écran.
+- **Une pause automatique** quand un jeu ou une application passe en plein écran, et quand des fenêtres recouvrent tout le bureau d'un écran.
+- **Des mises à jour automatiques** (si tu les acceptes au premier lancement) : Pépite installe les nouvelles versions publiées sur GitHub.
 - **Un lancement avec Windows**, l'application restant dans la zone de notification.
 - Un ajustement de l'image au choix (Remplir, Ajuster ou Étirer) et un réglage du volume.
 
@@ -110,6 +111,8 @@ Pepite/
 ├── YouTube.cs                   Lecteur et liens YouTube
 ├── Audio.cs                     Capture du son du PC pour les fonds qui réagissent à la musique
 ├── Mouse.cs                     Transmet la souris aux fonds interactifs
+├── DesktopCoverage.cs           Repère les écrans dont le bureau est entièrement caché
+├── Updater.cs                   Mises à jour depuis les releases GitHub
 ├── Settings.cs                  Sauvegarde des réglages
 └── web/                         Scènes animées (HTML/JS), intégrées à l'exécutable
 ```
@@ -134,6 +137,8 @@ Seuls les fichiers compilés automatiquement par [GitHub Actions](https://github
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 Pépite ne collecte aucune donnée. Il se connecte uniquement aux adresses que tu ajoutes toi-même, comme des pages web ou des vidéos YouTube. Pour les vidéos YouTube, c'est la [politique de confidentialité de Google](https://policies.google.com/privacy) qui s'applique. Les réglages restent sur ton PC.
+
+Si tu acceptes les mises à jour automatiques (la question est posée au premier lancement, et l'option se change dans les réglages), Pépite interroge de temps en temps l'API publique de GitHub pour connaître la dernière version, puis télécharge `Pepite.exe` depuis GitHub quand il y en a une nouvelle. Ces demandes ne contiennent que le numéro de version de Pépite. Le menu de l'icône propose aussi **Rechercher une mise à jour** à la demande.
 
 ## Licence
 

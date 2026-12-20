@@ -63,6 +63,9 @@ namespace Pepite
                 rb.IsChecked = (string)rb.Tag == S.YouTubeMaxHeight.ToString();
             FullscreenCheck.IsChecked = S.PauseOnFullscreen;
             InteractiveCheck.IsChecked = S.Interactive;
+            HiddenCheck.IsChecked = S.PauseWhenHidden;
+            RefreshUpdateOption();
+            UpdateCheck.Visibility = Updater.Supported ? Visibility.Visible : Visibility.Collapsed;
             StartupCheck.IsChecked = Settings.StartWithWindows;
 
             Drop += OnDrop;
@@ -576,6 +579,42 @@ namespace Pepite
             S.Save();
         }
 
+        private void HiddenCheck_Click(object sender, RoutedEventArgs e)
+        {
+            S.PauseWhenHidden = HiddenCheck.IsChecked == true;
+            W.PauseWhenHidden = S.PauseWhenHidden;
+            S.Save();
+        }
+
+        private void UpdateCheck_Click(object sender, RoutedEventArgs e)
+        {
+            S.AutoUpdate = UpdateCheck.IsChecked == true;
+            S.Save();
+            if (S.AutoUpdate == true) _ = App.CheckForUpdateAsync(manual: false);
+        }
+
+        internal void RefreshUpdateOption() => UpdateCheck.IsChecked = S.AutoUpdate == true;
+
+        // ---------- Update banner ----------
+
+        private Action _installUpdate;
+
+        internal void ShowUpdate(string text, Action install)
+        {
+            _installUpdate = install;
+            UpdateText.Text = text;
+            UpdateBanner.Visibility = Visibility.Visible;
+        }
+
+        private void UpdateNow_Click(object sender, RoutedEventArgs e)
+        {
+            UpdateNowBtn.IsEnabled = false;
+            _installUpdate?.Invoke();
+            UpdateNowBtn.IsEnabled = true;
+        }
+
+        private void UpdateLater_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
+
         private void InteractiveCheck_Click(object sender, RoutedEventArgs e)
         {
             S.Interactive = InteractiveCheck.IsChecked == true;
@@ -615,7 +654,11 @@ namespace Pepite
                 }
             }
 
-            StatusText.Text = !W.IsActive ? "Aucun fond animé" : W.IsUserPaused ? "En pause" : "Actif";
+            int hidden = W.HiddenScreenCount;
+            StatusText.Text = !W.IsActive ? "Aucun fond animé"
+                : W.IsUserPaused ? "En pause"
+                : hidden > 0 ? (hidden == 1 ? "Actif · 1 écran caché en pause" : $"Actif · {hidden} écrans cachés en pause")
+                : "Actif";
         }
 
         // ---------- Screen picker ----------
