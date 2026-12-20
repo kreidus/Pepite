@@ -2,6 +2,16 @@
 
 **Pépite** est une application Windows de fonds d'écran animés. Elle affiche une vidéo, un GIF, une vidéo YouTube, une page web ou une scène animée derrière les icônes du bureau.
 
+![Fenêtre principale de Pépite : la bibliothèque à gauche, l'aperçu de la scène Particules et les réglages à droite](docs/captures/fenetre-principale.png)
+
+## Scènes intégrées
+
+| Particules | Aurore |
+| --- | --- |
+| ![Scène Particules](docs/captures/scene-particules.png) | ![Scène Aurore](docs/captures/scene-aurore.png) |
+| **Étoiles** | **Spectre audio** |
+| ![Scène Étoiles](docs/captures/scene-etoiles.png) | ![Scène Spectre audio](docs/captures/scene-spectre.png) |
+
 ## Fonctionnalités
 
 - **Une bibliothèque de fonds** : on y ajoute des fichiers, des liens ou des scènes par le bouton « ＋ Ajouter » ou en glissant-déposant.
