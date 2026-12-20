@@ -114,6 +114,25 @@ Pepite/
 
 Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) pour les pages web et YouTube, et [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi) pour la capture audio. Leurs licences sont reproduites dans [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
+## Code signing policy
+
+*Politique de signature du code.*
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [thomas-jarry](https://github.com/thomas-jarry)
+- **Approvers:** [thomas-jarry](https://github.com/thomas-jarry)
+
+Seuls les fichiers compilés automatiquement par [GitHub Actions](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml) à partir du code de ce dépôt sont signés, et chaque signature est approuvée manuellement.
+
+## Privacy policy
+
+*Confidentialité.*
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+Pépite ne collecte aucune donnée. Il se connecte uniquement aux adresses que tu ajoutes toi-même, comme des pages web ou des vidéos YouTube. Pour les vidéos YouTube, c'est la [politique de confidentialité de Google](https://policies.google.com/privacy) qui s'applique. Les réglages restent sur ton PC.
+
 ## Licence
 
 Pépite est distribué sous [licence MIT](LICENSE). Tu peux utiliser, modifier et redistribuer le code librement, à condition de conserver la mention de copyright et le texte de la licence. Le logiciel est fourni tel quel, sans garantie.
