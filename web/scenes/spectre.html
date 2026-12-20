@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Spectre audio</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script src="common.js"></script></head>
+<body><canvas id="c"></canvas>
+<script>
+  const c1 = hex('color', '#f0b43c'), c2 = hex('color2', '#ff4d6d');
+  const bg = hex('bg', '#08090d');
+  const bars = Math.round(num('bars', 64));
+  const height = num('height', 0.35);
+  const mirror = bool('mirror', true);
+  const round = bool('round', false);
+
+  const c = document.getElementById('c'), g = c.getContext('2d');
+  let W, H;
+  function resize() {
+    const r = devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight;
+    c.width = W * r; c.height = H * r; c.style.width = W + 'px'; c.style.height = H + 'px';
+    g.setTransform(r, 0, 0, r, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+
+  const vals = new Array(bars).fill(0);
+  // Average of both channels, resampled to `bars` values.
+  function sample(i) {
+    const pos = i / (bars - 1) * 63, a = Math.floor(pos), b = Math.min(63, a + 1), t = pos - a;
+    const v = k => (audio.data[k] + audio.data[k + 64]) / 2;
+    return v(a) * (1 - t) + v(b) * t;
+  }
+
+  run((dt, time) => {
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const grad = round ? null : g.createLinearGradient(0, 0, W, 0);
+    if (grad) { grad.addColorStop(0, c1); grad.addColorStop(1, c2); }
+    const silent = audio.level < 0.005;
+    for (let i = 0; i < bars; i++) {
+      // When nothing plays, a slow breathing wave so the wallpaper is not empty.
+      const target = silent ? 0.04 + 0.03 * Math.sin(time * 1.5 + i * 0.25) : sample(i);
+      vals[i] += (target - vals[i]) * (target > vals[i] ? 0.6 : 0.15);
+    }
+    if (round) {
+      const cx = W / 2, cy = H / 2, r0 = Math.min(W, H) * 0.18, len = Math.min(W, H) * height;
+      g.lineCap = 'round'; g.lineWidth = Math.max(2, (Math.PI * 2 * r0 / bars) * 0.55);
+      for (let i = 0; i < bars; i++) {
+        const a = i / bars * Math.PI * 2 - Math.PI / 2, l = r0 + vals[i] * len;
+        g.strokeStyle = i / bars < 0.5 ? c1 : c2;
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); g.stroke();
+      }
+      return;
+    }
+    const gap = 0.25, bw = W / bars, base = mirror ? H / 2 : H * 0.92, maxH = H * height;
+    g.fillStyle = grad;
+    for (let i = 0; i < bars; i++) {
+      const h = Math.max(2, vals[i] * maxH), x = i * bw + bw * gap / 2, w = bw * (1 - gap);
+      if (mirror) g.fillRect(x, base - h, w, h * 2); else g.fillRect(x, base - h, w, h);
+    }
+  });
+</script></body></html>

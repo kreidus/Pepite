@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Aurore</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+<script src="common.js"></script></head>
+<body><canvas id="c"></canvas>
+<script>
+  const c1 = rgb(hex('color1', '#1de9b6')).map(v => v / 255);
+  const c2 = rgb(hex('color2', '#7c4dff')).map(v => v / 255);
+  const bg = rgb(hex('bg', '#05060a')).map(v => v / 255);
+  const speed = num('speed', 1);
+  const react = bool('audio', true);
+  const scale = 0.5; // a soft effect: render at half resolution, the browser upscales it
+
+  const c = document.getElementById('c');
+  const gl = c.getContext('webgl', { antialias: false, alpha: false });
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision highp float;
+    uniform vec2 r; uniform float t; uniform vec3 c1, c2, bg; uniform vec2 m; uniform float b;
+    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.;a*=.5;}return v;}
+    void main(){
+      vec2 uv=gl_FragCoord.xy/r; vec2 p=uv*vec2(r.x/r.y,1.);
+      p+=(m-.5)*.12;
+      float tt=t*.06;
+      float f=fbm(vec2(p.x*1.4+tt,p.y*.55-tt*.4)+fbm(p*1.8-tt));
+      float curtain=smoothstep(.38,.78,f)*smoothstep(.05,.55,uv.y)*(1.-smoothstep(.8,1.,uv.y));
+      vec3 col=mix(c1,c2,clamp(uv.x+(f-.5)*1.2,0.,1.));
+      vec3 o=bg+col*curtain*(1.+b*1.4)+col*.06*fbm(p*5.-tt*2.);
+      gl_FragColor=vec4(o,1.);
+    }`;
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = k => gl.getUniformLocation(pr, k);
+  gl.uniform3fv(U('c1'), c1); gl.uniform3fv(U('c2'), c2); gl.uniform3fv(U('bg'), bg);
+
+  function resize() {
+    c.width = Math.max(1, Math.round(innerWidth * (devicePixelRatio || 1) * scale));
+    c.height = Math.max(1, Math.round(innerHeight * (devicePixelRatio || 1) * scale));
+    gl.viewport(0, 0, c.width, c.height); gl.uniform2f(U('r'), c.width, c.height);
+  }
+  resize(); addEventListener('resize', resize);
+
+  let time = 0, bass = 0, mx = 0.5, my = 0.5;
+  run((dt) => {
+    time += dt * speed;
+    bass += ((react ? audio.bass : 0) - bass) * 0.2;
+    if (mouse.x !== null) { mx += (mouse.x / innerWidth - mx) * 0.05; my += (1 - mouse.y / innerHeight - my) * 0.05; }
+    gl.uniform1f(U('t'), time); gl.uniform1f(U('b'), bass); gl.uniform2f(U('m'), mx, my);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }, 30);
+</script></body></html>

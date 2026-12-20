@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Étoiles</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script src="common.js"></script></head>
+<body><canvas id="c"></canvas>
+<script>
+  const color = rgb(hex('color', '#ffffff'));
+  const bg = hex('bg', '#000005');
+  const count = Math.round(num('density', 600));
+  const speed = num('speed', 1);
+  const trails = bool('trails', true);
+  const react = bool('audio', true);
+
+  const c = document.getElementById('c'), g = c.getContext('2d');
+  let W, H;
+  function resize() {
+    const r = devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight;
+    c.width = W * r; c.height = H * r; c.style.width = W + 'px'; c.style.height = H + 'px';
+    g.setTransform(r, 0, 0, r, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+
+  const stars = [];
+  const spawn = s => { s.x = (Math.random() - 0.5) * 2; s.y = (Math.random() - 0.5) * 2; s.z = Math.random() * 0.9 + 0.1; s.pz = s.z; return s; };
+  for (let i = 0; i < count; i++) stars.push(spawn({}));
+  let cx = 0.5, cy = 0.5, warp = 0;
+
+  run(dt => {
+    warp += ((react ? audio.bass * 3 : 0) - warp) * 0.15;
+    if (mouse.x !== null) { cx += (mouse.x / W - cx) * 0.03; cy += (mouse.y / H - cy) * 0.03; }
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const ox = W * cx, oy = H * cy, f = Math.max(W, H) * 0.5;
+    g.lineCap = 'round';
+    for (const s of stars) {
+      s.pz = s.z;
+      s.z -= dt * 0.25 * speed * (1 + warp);
+      if (s.z <= 0.02) { spawn(s); s.z = s.pz = 1; continue; }
+      const x = ox + s.x / s.z * f, y = oy + s.y / s.z * f;
+      if (x < -50 || x > W + 50 || y < -50 || y > H + 50) { spawn(s); s.z = s.pz = 1; continue; }
+      const a = Math.min(1, (1 - s.z) * 1.4);
+      g.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},${a})`;
+      g.lineWidth = Math.max(0.5, (1 - s.z) * 2.6);
+      g.beginPath();
+      if (trails) { g.moveTo(ox + s.x / s.pz * f, oy + s.y / s.pz * f); g.lineTo(x, y); }
+      else { g.moveTo(x, y); g.lineTo(x + 0.1, y); }
+      g.stroke();
+    }
+  });
+</script></body></html>

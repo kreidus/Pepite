@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+*.exe
+*.dll
+*.pdb
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# Secrets and local settings
+.env
+*.pfx
+appsettings.*.local.json
