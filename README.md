@@ -69,6 +69,21 @@ Pour lancer l'application directement en mode développement :
 dotnet run --project Pepite\Pepite.csproj
 ```
 
+### Compilation automatique
+
+[![Compilation](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml/badge.svg)](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml)
+
+GitHub Actions compile Pépite à chaque envoi sur `main` et pour chaque proposition de modification. Le `.exe` obtenu se télécharge depuis l'onglet **Actions**, dans la section *Artifacts* de chaque compilation.
+
+Pour publier une nouvelle version :
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+GitHub compile alors cette version et crée une **release en brouillon** avec `Pepite.exe`, `LICENSE` et `THIRD-PARTY-NOTICES.txt`. Il reste à relire les notes de version dans l'onglet **Releases**, puis à cliquer sur **Publish release**.
+
 ## Où sont les données
 
 | Contenu | Emplacement |
