@@ -1,0 +1,76 @@
+# Pépite
+
+**Pépite** est une application Windows de fonds d'écran animés. Elle affiche une vidéo, un GIF, une vidéo YouTube, une page web ou une scène animée derrière les icônes du bureau.
+
+## Fonctionnalités
+
+- **Une bibliothèque de fonds** : on y ajoute des fichiers, des liens ou des scènes par le bouton « ＋ Ajouter » ou en glissant-déposant.
+  - Vidéos : `.mp4`, `.m4v`, `.mov`, `.wmv`, `.avi`, `.mkv`, `.webm`
+  - Images et GIF : `.gif`, `.jpg`, `.jpeg`, `.png`, `.bmp`, `.tif`, `.tiff`
+  - Pages web : un fichier `.html` ou n'importe quelle adresse `https://…`
+  - Vidéos et playlists **YouTube**, avec la connexion à son compte YouTube et une qualité maximale au choix (720p, 1080p, 1440p ou Max)
+  - Applications `.exe`
+- **Des scènes animées intégrées** dont les couleurs, la vitesse et la densité se règlent :
+  - **Particules** : des points reliés qui fuient la souris et battent au rythme des basses
+  - **Aurore** : des voiles lumineux qui ondulent avec la souris et la musique
+  - **Étoiles** : un voyage dans les étoiles qui accélère avec les basses
+  - **Spectre audio** : un visualiseur de la musique qui joue sur le PC
+- **Des playlists** qui changent de fond à intervalle régulier, dans l'ordre ou au hasard.
+- **Plusieurs écrans** : le même fond partout, ou un fond différent par écran.
+- **Des fonds interactifs** : les scènes et pages web réagissent à la souris sur le bureau vide et au son du PC.
+- **Une pause automatique** quand un jeu ou une application passe en plein écran.
+- **Un lancement avec Windows**, l'application restant dans la zone de notification.
+- Un ajustement de l'image au choix (Remplir, Ajuster ou Étirer) et un réglage du volume.
+
+## Prérequis
+
+- Windows 10 ou 11
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) pour lancer l'application
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), déjà présent sur la plupart des PC Windows récents
+- Le [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), uniquement pour compiler le projet
+
+## Compiler
+
+Depuis la racine du dépôt :
+
+```powershell
+dotnet publish Pepite\Pepite.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o Pepite-build
+```
+
+Cette commande produit un exécutable unique, `Pepite-build\Pepite.exe`. Le dossier `Pepite-build` n'est pas publié sur GitHub.
+
+Pour lancer l'application directement en mode développement :
+
+```powershell
+dotnet run --project Pepite\Pepite.csproj
+```
+
+## Où sont les données
+
+| Contenu | Emplacement |
+| --- | --- |
+| Réglages, bibliothèque et playlists | `%APPDATA%\Pepite\settings.json` |
+| Scènes et script web, extraits au démarrage | `%LOCALAPPDATA%\Pepite\web` |
+
+Le lancement avec Windows ajoute une entrée `Pepite` dans `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Elle est retirée quand on décoche l'option.
+
+## Structure du projet
+
+```
+Pepite/
+├── App.xaml, App.xaml.cs        Démarrage, thème, icône dans la zone de notification
+├── MainWindow.xaml(.cs)         Fenêtre principale : bibliothèque, aperçu, réglages
+├── Dialogs.cs                   Fenêtres d'ajout et de modification (scènes, playlists, liens)
+├── SignInWindow.cs              Connexion au compte YouTube
+├── WallpaperManager.cs          Gère les fonds sur chaque écran, les playlists et les pauses
+├── WallpaperWindow.cs           Fenêtre de fond placée derrière les icônes du bureau
+├── DesktopHost.cs, Native.cs    Accès au bureau Windows (API Win32)
+├── Media.cs                     Types de fonds, scènes intégrées, playlists
+├── YouTube.cs                   Lecteur et liens YouTube
+├── Audio.cs                     Capture du son du PC pour les fonds qui réagissent à la musique
+├── Mouse.cs                     Transmet la souris aux fonds interactifs
+├── Settings.cs                  Sauvegarde des réglages
+└── web/                         Scènes animées (HTML/JS), intégrées à l'exécutable
+```
+
+Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) pour les pages web et YouTube, et [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi) pour la capture audio.
