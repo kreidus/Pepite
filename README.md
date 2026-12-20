@@ -4,6 +4,12 @@
 
 ![Fenêtre principale de Pépite : la bibliothèque à gauche, l'aperçu de la scène Particules et les réglages à droite](docs/captures/fenetre-principale.png)
 
+## Télécharger
+
+Télécharge **Pepite.exe** depuis la [dernière version](https://github.com/thomas-jarry/Pepite/releases/latest), puis lance-le. Aucune installation n'est nécessaire, mais le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) doit être présent sur le PC. Voir les [prérequis](#prérequis).
+
+Le fichier n'est pas signé numériquement : au premier lancement, Windows SmartScreen peut afficher un avertissement. Clique alors sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
 ## Scènes intégrées
 
 | Particules | Aurore |
