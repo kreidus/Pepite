@@ -78,7 +78,7 @@ jobs:
             "Télécharge **Pepite.exe** ci-dessous et lance-le. Prérequis : Windows 10 ou 11 et le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)." \
             "SHA-256 de \`Pepite.exe\` : \`$hash\`" \
             "Licences : voir LICENSE et THIRD-PARTY-NOTICES.txt." \
-            "[Code signing policy](https://github.com/thomas-jarry/Pepite#code-signing-policy)" > notes.md
+            "[Code signing policy](https://github.com/kreidus/Pepite#code-signing-policy)" > notes.md
           gh release create "$GITHUB_REF_NAME" \
             dist/Pepite.exe dist/LICENSE dist/THIRD-PARTY-NOTICES.txt \
             --repo "$GITHUB_REPOSITORY" --draft \

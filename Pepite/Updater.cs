@@ -17,7 +17,7 @@ namespace Pepite
     /// </summary>
     internal static class Updater
     {
-        private const string LatestApi = "https://api.github.com/repos/thomas-jarry/Pepite/releases/latest";
+        private const string LatestApi = "https://api.github.com/repos/kreidus/Pepite/releases/latest";
 
         internal sealed class Release
         {

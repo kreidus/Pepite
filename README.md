@@ -6,7 +6,7 @@
 
 ## Télécharger
 
-Télécharge **Pepite.exe** depuis la [dernière version](https://github.com/thomas-jarry/Pepite/releases/latest), puis lance-le. Aucune installation n'est nécessaire, mais le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) doit être présent sur le PC. Voir les [prérequis](#prérequis).
+Télécharge **Pepite.exe** depuis la [dernière version](https://github.com/kreidus/Pepite/releases/latest), puis lance-le. Aucune installation n'est nécessaire, mais le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) doit être présent sur le PC. Voir les [prérequis](#prérequis).
 
 Le fichier n'est pas signé numériquement : au premier lancement, Windows SmartScreen peut afficher un avertissement. Clique alors sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
@@ -74,7 +74,7 @@ dotnet run --project Pepite\Pepite.csproj
 
 ### Compilation automatique
 
-[![Compilation](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml/badge.svg)](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml)
+[![Compilation](https://github.com/kreidus/Pepite/actions/workflows/build.yml/badge.svg)](https://github.com/kreidus/Pepite/actions/workflows/build.yml)
 
 GitHub Actions compile Pépite à chaque envoi sur `main` et pour chaque proposition de modification. Le `.exe` obtenu se télécharge depuis l'onglet **Actions**, dans la section *Artifacts* de chaque compilation.
 
@@ -129,10 +129,10 @@ Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packa
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-- **Committers and reviewers:** [thomas-jarry](https://github.com/thomas-jarry)
-- **Approvers:** [thomas-jarry](https://github.com/thomas-jarry)
+- **Committers and reviewers:** [kreidus](https://github.com/kreidus)
+- **Approvers:** [kreidus](https://github.com/kreidus)
 
-Seuls les fichiers compilés automatiquement par [GitHub Actions](https://github.com/thomas-jarry/Pepite/actions/workflows/build.yml) à partir du code de ce dépôt sont signés, et chaque signature est approuvée manuellement.
+Seuls les fichiers compilés automatiquement par [GitHub Actions](https://github.com/kreidus/Pepite/actions/workflows/build.yml) à partir du code de ce dépôt sont signés, et chaque signature est approuvée manuellement.
 
 ## Privacy policy
 
