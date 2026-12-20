@@ -94,6 +94,8 @@ namespace Pepite
 
         internal void ShowFront()
         {
+            // Open on the virtual desktop the user is on, rather than jumping back to the one it was left on.
+            VirtualDesktops.MoveToCurrent(new WindowInteropHelper(this).Handle);
             Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
@@ -654,11 +656,43 @@ namespace Pepite
                 }
             }
 
+            RefreshDesktopRow();
             int hidden = W.HiddenScreenCount;
             StatusText.Text = !W.IsActive ? "Aucun fond animé"
                 : W.IsUserPaused ? "En pause"
                 : hidden > 0 ? (hidden == 1 ? "Actif · 1 écran caché en pause" : $"Actif · {hidden} écrans cachés en pause")
                 : "Actif";
+        }
+
+        // ---------- Virtual desktops ----------
+
+        private bool _desktopSync;
+
+        private void RefreshDesktopRow()
+        {
+            var desktops = VirtualDesktops.All();
+            string id = W.CurrentDesktop;
+            bool several = desktops.Count > 1 && id != null;
+            DesktopRow.Visibility = several ? Visibility.Visible : Visibility.Collapsed;
+            if (!several) return;
+
+            string name = desktops.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase)).Name ?? "ce bureau";
+            DesktopOwnText.Text = $"Propre à « {name} »";
+            _desktopSync = true;
+            DesktopOwnRadio.IsChecked = W.CurrentDesktopHasOwn;
+            DesktopCommonRadio.IsChecked = !W.CurrentDesktopHasOwn;
+            _desktopSync = false;
+            DesktopHint.Text = W.CurrentDesktopHasOwn
+                ? "Ne change que ce bureau"
+                : "Change aussi les autres bureaux";
+        }
+
+        private void DesktopMode_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_loading || _desktopSync) return;
+            W.SetCurrentDesktopOwn(DesktopOwnRadio.IsChecked == true);
+            App.SaveAssignments();
+            RefreshState();
         }
 
         // ---------- Screen picker ----------

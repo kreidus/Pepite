@@ -125,12 +125,32 @@
             </Border>
             </StackPanel>
 
-            <DockPanel Grid.Row="1" Margin="0,0,0,14">
-                <TextBlock Text="Écran" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="3" HorizontalAlignment="Left">
-                    <StackPanel x:Name="ScreenPicker" Orientation="Horizontal"/>
-                </Border>
-            </DockPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,0,14">
+                <DockPanel>
+                    <TextBlock Text="Écran" Width="52" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="3" HorizontalAlignment="Left">
+                        <StackPanel x:Name="ScreenPicker" Orientation="Horizontal"/>
+                    </Border>
+                </DockPanel>
+                <!-- Virtual desktops (only when there are several) -->
+                <DockPanel x:Name="DesktopRow" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock Text="Bureau" Width="52" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="3" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="DesktopCommonRadio" Style="{StaticResource Segment}" GroupName="desktop" Checked="DesktopMode_Checked"
+                                         ToolTip="Ce bureau virtuel affiche les mêmes fonds que les autres bureaux sans réglage propre">
+                                <TextBlock Text="Commun à tous les bureaux"/>
+                            </RadioButton>
+                            <RadioButton x:Name="DesktopOwnRadio" Style="{StaticResource Segment}" GroupName="desktop" Checked="DesktopMode_Checked"
+                                         ToolTip="Ce bureau virtuel garde ses propres fonds : ce que tu appliques ici ne change pas les autres bureaux">
+                                <TextBlock x:Name="DesktopOwnText" Text="Propre à ce bureau"/>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="DesktopHint" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </StackPanel>
 
             <Border Grid.Row="2" Background="Black" CornerRadius="12" ClipToBounds="True">
                 <Grid>
@@ -180,11 +200,11 @@
                         <CheckBox x:Name="StartupCheck" Content="Lancer avec Windows" Click="StartupCheck_Click"/>
                         <CheckBox x:Name="FullscreenCheck" Content="Pause pendant les jeux"
                                   ToolTip="Met en pause le fond de l'écran où un jeu ou une appli est en plein écran" Click="FullscreenCheck_Click"/>
-                        <CheckBox x:Name="HiddenCheck" Content="Pause quand le bureau est caché" Click="HiddenCheck_Click"
+                        <CheckBox x:Name="HiddenCheck" Content="Pause si le bureau est caché" Click="HiddenCheck_Click"
                                   ToolTip="Met en pause le fond d'un écran tant que des fenêtres (agrandies ou côte à côte) recouvrent tout son bureau"/>
                         <CheckBox x:Name="InteractiveCheck" Content="Fonds interactifs (souris)" Click="InteractiveCheck_Click"
                                   ToolTip="Les scènes et pages web réagissent aux mouvements et clics de la souris sur le bureau vide"/>
-                        <CheckBox x:Name="UpdateCheck" Content="Mises à jour automatiques" Click="UpdateCheck_Click"
+                        <CheckBox x:Name="UpdateCheck" Content="Mises à jour auto" Click="UpdateCheck_Click"
                                   ToolTip="Pépite cherche les nouvelles versions sur GitHub et les installe quand il tourne en arrière-plan"/>
                     </StackPanel>
 

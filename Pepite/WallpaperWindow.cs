@@ -73,6 +73,16 @@ namespace Pepite
 
         /// <summary>The page asked for the audio spectrum (wallpaperRegisterAudioListener).</summary>
         public event Action<WallpaperWindow> AudioRequested;
+        /// <summary>The page's browser or renderer process died: the window shows nothing any more.</summary>
+        public event Action<WallpaperWindow> Crashed;
+        /// <summary>The page asked for the PC's sound (kept so a window reused later gets audio again).</summary>
+        public bool WantsAudio { get; private set; }
+        /// <summary>Stretch the window was built for.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public System.Windows.Media.Stretch BuiltStretch { get; set; }
+        /// <summary>When the window was set aside (see WallpaperManager parking).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public DateTime ParkedAt { get; set; }
 
         public bool IsInteractive => MediaKinds.IsInteractive(MediaPath);
 
@@ -206,8 +216,16 @@ namespace Pepite
                 core.WebMessageReceived += (s, e) =>
                 {
                     string msg = e.TryGetWebMessageAsString();
-                    if (msg == "audio:on") AudioRequested?.Invoke(this);
+                    if (msg == "audio:on") { WantsAudio = true; AudioRequested?.Invoke(this); }
                     else DesktopHost.Log($"web {Device}: {msg}");
+                };
+                core.ProcessFailed += (s, e) =>
+                {
+                    DesktopHost.Log($"web {MediaPath}: {e.ProcessFailedKind}");
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited
+                        || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited
+                        || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                        BeginInvoke(new Action(() => Crashed?.Invoke(this)));
                 };
                 core.NavigationCompleted += (s, e) =>
                 {

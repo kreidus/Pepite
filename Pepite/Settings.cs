@@ -6,6 +6,19 @@ using Microsoft.Win32;
 
 namespace Pepite
 {
+    /// <summary>What to show: a wallpaper for all screens plus per-screen overrides ("" = nothing on that screen).</summary>
+    internal sealed class Assignment
+    {
+        public string Current { get; set; }
+        public Dictionary<string, string> Screens { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        public Assignment Clone() => new Assignment
+        {
+            Current = Current,
+            Screens = new Dictionary<string, string>(Screens ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase)
+        };
+    }
+
     internal sealed class Settings
     {
         public List<string> Library { get; set; } = new List<string>();
@@ -27,6 +40,8 @@ namespace Pepite
         /// <summary>Forward mouse moves and clicks on the empty desktop to web/scene wallpapers.</summary>
         public bool Interactive { get; set; } = true;
         public List<Playlist> Playlists { get; set; } = new List<Playlist>();
+        /// <summary>Virtual desktops with their own wallpapers, keyed by desktop id. The others use Current / Screens.</summary>
+        public Dictionary<string, Assignment> Desktops { get; set; } = new Dictionary<string, Assignment>();
 
         private static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pepite");

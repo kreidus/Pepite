@@ -43,6 +43,7 @@ Merci !
   - **Spectre audio** : un visualiseur de la musique qui joue sur le PC
 - **Des playlists** qui changent de fond à intervalle régulier, dans l'ordre ou au hasard.
 - **Plusieurs écrans** : le même fond partout, ou un fond différent par écran.
+- **Un fond par bureau virtuel** (Windows+Tab) : chaque bureau peut garder ses propres fonds, ou utiliser les fonds communs. Les fonds du bureau quitté restent prêts quelques secondes, pour des allers-retours instantanés.
 - **Des fonds interactifs** : les scènes et pages web réagissent à la souris sur le bureau vide et au son du PC.
 - **Une pause automatique** quand un jeu ou une application passe en plein écran, et quand des fenêtres recouvrent tout le bureau d'un écran.
 - **Des mises à jour automatiques** (si tu les acceptes au premier lancement) : Pépite installe les nouvelles versions publiées sur GitHub.
@@ -112,6 +113,7 @@ Pepite/
 ├── Audio.cs                     Capture du son du PC pour les fonds qui réagissent à la musique
 ├── Mouse.cs                     Transmet la souris aux fonds interactifs
 ├── DesktopCoverage.cs           Repère les écrans dont le bureau est entièrement caché
+├── VirtualDesktops.cs           Bureaux virtuels de Windows : bureau actif, changement de bureau
 ├── Updater.cs                   Mises à jour depuis les releases GitHub
 ├── Settings.cs                  Sauvegarde des réglages
 └── web/                         Scènes animées (HTML/JS), intégrées à l'exécutable

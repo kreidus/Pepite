@@ -81,7 +81,7 @@ namespace Pepite
 
             try
             {
-                Wallpapers.Load(Settings.Current, Settings.Screens,
+                Wallpapers.Load(new Assignment { Current = Settings.Current, Screens = Settings.Screens }, Settings.Desktops,
                     Pepite.MainWindow.ParseStretch(Settings.Stretch), Settings.Volume);
             }
             catch { }
@@ -229,8 +229,10 @@ namespace Pepite
         /// <summary>Copies what is shown on each screen into the settings file.</summary>
         internal void SaveAssignments()
         {
-            Settings.Current = Wallpapers.DefaultPath;
-            Settings.Screens = new System.Collections.Generic.Dictionary<string, string>(Wallpapers.ScreenOverrides);
+            var common = Wallpapers.CommonAssignment;
+            Settings.Current = common.Current;
+            Settings.Screens = common.Screens;
+            Settings.Desktops = Wallpapers.DesktopAssignments;
             Settings.Save();
         }
 

@@ -25,7 +25,16 @@ namespace Pepite
         }
 
         private readonly List<WallpaperWindow> _windows = new List<WallpaperWindow>();
-        private readonly Dictionary<string, string> _screens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Assignments: one shared by every virtual desktop, plus the desktops that have their own.
+        private Assignment _common = new Assignment();
+        private Dictionary<string, Assignment> _desktops = new Dictionary<string, Assignment>(StringComparer.OrdinalIgnoreCase);
+        private string _desktopId;
+        private readonly VirtualDesktopWatcher _desktopWatcher;
+        // Windows of the desktop we just left, kept (hidden, paused) for a short while so going back is instant.
+        private readonly List<WallpaperWindow> _parked = new List<WallpaperWindow>();
+        private readonly DispatcherTimer _parkTimer;
+        private static readonly TimeSpan ParkTime = TimeSpan.FromSeconds(30);
+        private const int MaxParked = 6;
         private readonly Dictionary<string, PlaylistState> _playlists = new Dictionary<string, PlaylistState>();
         private readonly HashSet<WallpaperWindow> _audioListeners = new HashSet<WallpaperWindow>();
         private readonly DispatcherTimer _fullscreenTimer, _playlistTimer, _audioTimer;
@@ -40,8 +49,45 @@ namespace Pepite
         private bool _pauseWhenHidden = true;
         private readonly WindowChangeWatcher _windowWatcher;
 
-        public string DefaultPath { get; private set; }
+        private Assignment Active => _desktopId != null && _desktops.TryGetValue(_desktopId, out var a) ? a : _common;
+        private Dictionary<string, string> _screens => Active.Screens;
+
+        /// <summary>Wallpaper for all screens, on the desktop being shown.</summary>
+        public string DefaultPath { get => Active.Current; private set => Active.Current = value; }
         public IReadOnlyDictionary<string, string> ScreenOverrides => _screens;
+
+        /// <summary>What desktops without their own wallpapers show (saved as Settings.Current / Screens).</summary>
+        public Assignment CommonAssignment => _common.Clone();
+        /// <summary>Desktops with their own wallpapers (saved as Settings.Desktops).</summary>
+        public Dictionary<string, Assignment> DesktopAssignments
+        {
+            get
+            {
+                var d = new Dictionary<string, Assignment>();
+                foreach (var kv in _desktops) d[kv.Key] = kv.Value.Clone();
+                return d;
+            }
+        }
+
+        /// <summary>Id of the virtual desktop on screen (null with a single desktop).</summary>
+        public string CurrentDesktop => _desktopId;
+        /// <summary>The desktop on screen has its own wallpapers.</summary>
+        public bool CurrentDesktopHasOwn => _desktopId != null && _desktops.ContainsKey(_desktopId);
+
+        /// <summary>Gives the desktop on screen its own wallpapers (starting from the shared ones), or makes it use the shared ones again.</summary>
+        public void SetCurrentDesktopOwn(bool own)
+        {
+            if (_desktopId == null || own == CurrentDesktopHasOwn) return;
+            if (own) _desktops[_desktopId] = _common.Clone();
+            else _desktops.Remove(_desktopId);
+            Rebuild(force: false);
+        }
+
+        /// <summary>Number of windows set aside (for tests and diagnostics).</summary>
+        public int ParkedCount => _parked.Count;
+        public int WindowCount => _windows.Count;
+        /// <summary>Raised after each desktop switch with what it cost (milliseconds, windows opened, windows reused).</summary>
+        public event Action<string, long, int, int> DesktopSwitched;
         public Stretch CurrentStretch { get; private set; } = Stretch.UniformToFill;
         public double Volume { get; private set; }
         public bool PauseOnFullscreen { get; set; } = true;
@@ -82,17 +128,22 @@ namespace Pepite
             _audioTimer.Tick += (s, e) => PushAudio();
             _mouse = new MouseForwarder((x, y) =>
                 _windows.FirstOrDefault(w => w.IsInteractive && w.ScreenBounds.Contains(x, y)));
+            _parkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            _parkTimer.Tick += (s, e) => ExpireParked(all: false);
+            _desktopId = VirtualDesktops.Current();
+            _desktopWatcher = new VirtualDesktopWatcher(TimeSpan.FromMilliseconds(150));
+            _desktopWatcher.Changed += SetDesktop;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) =>
                 System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Reapply), DispatcherPriority.Background);
         }
 
         // ---------------------------------------------------------------- Assignments
 
-        public void Load(string defaultPath, IDictionary<string, string> screens, Stretch stretch, double volume)
+        public void Load(Assignment common, IDictionary<string, Assignment> desktops, Stretch stretch, double volume)
         {
-            DefaultPath = defaultPath;
-            _screens.Clear();
-            if (screens != null) foreach (var kv in screens) _screens[kv.Key] = kv.Value;
+            _common = common?.Clone() ?? new Assignment();
+            _desktops = new Dictionary<string, Assignment>(StringComparer.OrdinalIgnoreCase);
+            if (desktops != null) foreach (var kv in desktops) if (kv.Value != null) _desktops[kv.Key] = kv.Value.Clone();
             CurrentStretch = stretch;
             Volume = volume;
             Rebuild(force: true);
@@ -130,12 +181,68 @@ namespace Pepite
         /// <summary>Swaps an entry everywhere it is assigned (e.g. a scene whose options changed). null removes it.</summary>
         public void Replace(string oldPath, string newPath)
         {
-            if (Same(DefaultPath, oldPath)) DefaultPath = newPath;
-            foreach (var key in _screens.Where(kv => Same(kv.Value, oldPath)).Select(kv => kv.Key).ToList())
+            foreach (var a in _desktops.Values.Prepend(_common))
             {
-                if (newPath == null) _screens.Remove(key); else _screens[key] = newPath;
+                if (Same(a.Current, oldPath)) a.Current = newPath;
+                foreach (var key in a.Screens.Where(kv => Same(kv.Value, oldPath)).Select(kv => kv.Key).ToList())
+                {
+                    if (newPath == null) a.Screens.Remove(key); else a.Screens[key] = newPath;
+                }
             }
+            ExpireParked(all: true);
             Rebuild(force: false);
+        }
+
+        // ---------------------------------------------------------------- Virtual desktops
+
+        private void SetDesktop(string id)
+        {
+            if (string.Equals(id, _desktopId, StringComparison.OrdinalIgnoreCase)) { StateChanged?.Invoke(this, EventArgs.Empty); return; }
+            var before = Active;
+            _desktopId = id;
+            if (ReferenceEquals(before, Active)) { StateChanged?.Invoke(this, EventArgs.Empty); return; } // same wallpapers: nothing to do
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var (opened, reused) = Rebuild(force: false, park: true);
+            sw.Stop();
+            DesktopHost.Log($"desktop {id}: {sw.ElapsedMilliseconds} ms, opened {opened}, reused {reused}, parked {_parked.Count}");
+            DesktopSwitched?.Invoke(id, sw.ElapsedMilliseconds, opened, reused);
+        }
+
+        /// <summary>Hides and pauses a window instead of closing it.</summary>
+        private void Park(WallpaperWindow w)
+        {
+            _audioListeners.Remove(w);
+            _windows.Remove(w);
+            Native.ShowWindow(w.Handle, Native.SW_HIDE);
+            try { w.SetPaused(true); w.SetVolume(0); } catch { }
+            w.ParkedAt = DateTime.Now;
+            _parked.Add(w);
+            while (_parked.Count > MaxParked) { var old = _parked[0]; _parked.RemoveAt(0); SafeClose(old); }
+            _parkTimer.Start();
+        }
+
+        /// <summary>A parked window showing exactly this, if there is one.</summary>
+        private WallpaperWindow Unpark(string device, string path, System.Drawing.Rectangle bounds)
+        {
+            var w = _parked.FirstOrDefault(p => p.Device == device && Same(p.MediaPath, path)
+                                                && p.ScreenBounds == bounds && p.BuiltStretch == CurrentStretch);
+            if (w == null) return null;
+            _parked.Remove(w);
+            Native.ShowWindow(w.Handle, Native.SW_SHOWNA);
+            _windows.Add(w);
+            if (w.WantsAudio) _audioListeners.Add(w);
+            return w;
+        }
+
+        private void ExpireParked(bool all)
+        {
+            foreach (var w in _parked.Where(p => all || DateTime.Now - p.ParkedAt > ParkTime).ToList())
+            {
+                _parked.Remove(w);
+                SafeClose(w);
+            }
+            if (_parked.Count == 0) _parkTimer.Stop();
         }
 
         public void SetStretch(Stretch stretch)
@@ -164,8 +271,9 @@ namespace Pepite
         public void CloseAll()
         {
             bool had = _windows.Count > 0;
-            foreach (var w in _windows) w.Close();
+            foreach (var w in _windows) SafeClose(w);
             _windows.Clear();
+            ExpireParked(all: true);
             _audioListeners.Clear();
             _audio.Stop();
             _mouse.Disable();
@@ -187,7 +295,7 @@ namespace Pepite
         }
 
         /// <summary>Rebuild after a monitor change or an Explorer restart.</summary>
-        public void Reapply() => Rebuild(force: true);
+        public void Reapply() { ExpireParked(all: true); Rebuild(force: true); }
 
         // ---------------------------------------------------------------- Playlists
 
@@ -264,14 +372,45 @@ namespace Pepite
         private void CloseWindow(WallpaperWindow w)
         {
             _audioListeners.Remove(w);
-            w.Close();
             _windows.Remove(w);
+            SafeClose(w);
         }
 
-        private void Rebuild(bool force)
+        private readonly Queue<DateTime> _crashes = new Queue<DateTime>();
+
+        /// <summary>A web wallpaper lost its browser: open it again (at most 5 times a minute, to avoid a crash loop).</summary>
+        private void OnCrashed(WallpaperWindow w)
+        {
+            if (_parked.Remove(w)) { SafeClose(w); return; }
+            if (!_windows.Contains(w)) return;
+            CloseWindow(w);
+            while (_crashes.Count > 0 && DateTime.Now - _crashes.Peek() > TimeSpan.FromMinutes(1)) _crashes.Dequeue();
+            _crashes.Enqueue(DateTime.Now);
+            if (_crashes.Count > 5) { DesktopHost.Log("too many crashes: not reopening"); StateChanged?.Invoke(this, EventArgs.Empty); return; }
+            Rebuild(force: false);
+        }
+
+        /// <summary>
+        /// Closes a wallpaper window. If its browser process died (Explorer or GPU restart), WebView2 throws
+        /// while disposing: the window is gone anyway, so that must not bring Pépite down.
+        /// </summary>
+        private static void SafeClose(WallpaperWindow w)
+        {
+            try { w.Close(); }
+            catch (Exception ex)
+            {
+                DesktopHost.Log($"close {w.MediaPath}: {ex.Message}");
+                try { Native.ShowWindow(w.Handle, Native.SW_HIDE); } catch { }
+            }
+        }
+
+        /// <param name="park">Desktop switch: set replaced windows aside instead of closing them, and reuse set-aside ones.</param>
+        private (int Opened, int Reused) Rebuild(bool force, bool park = false)
         {
             bool hadWindows = _windows.Count > 0;
             var screens = Forms.Screen.AllScreens;
+            int opened = 0, reused = 0;
+            if (force) ExpireParked(all: true);
 
             // Close windows whose screen vanished or whose wallpaper changed.
             foreach (var w in _windows.ToList())
@@ -279,7 +418,10 @@ namespace Pepite
                 var screen = screens.FirstOrDefault(s => s.DeviceName == w.Device);
                 string want = screen == null ? null : ShownOn(screen.DeviceName);
                 if (force || screen == null || want == null || screen.Bounds != w.ScreenBounds || !Same(want, w.MediaPath))
-                    CloseWindow(w);
+                {
+                    if (park && screen != null && !force && screen.Bounds == w.ScreenBounds) Park(w);
+                    else CloseWindow(w);
+                }
             }
 
             DesktopHost.Host host = null;
@@ -288,6 +430,7 @@ namespace Pepite
                 string path = ShownOn(screen.DeviceName);
                 if (path == null || !MediaKinds.IsAvailable(path)) continue;
                 if (_windows.Any(w => w.Device == screen.DeviceName)) continue;
+                if (Unpark(screen.DeviceName, path, screen.Bounds) != null) { reused++; continue; }
 
                 try
                 {
@@ -298,11 +441,14 @@ namespace Pepite
                         Device = screen.DeviceName,
                         ScreenBounds = screen.Bounds
                     };
+                    w.BuiltStretch = CurrentStretch;
                     w.AudioRequested += OnAudioRequested;
+                    w.Crashed += OnCrashed;
                     w.Show();
                     DesktopHost.Attach(w.Handle, host, screen.Bounds);
                     w.Start();
                     _windows.Add(w);
+                    opened++;
                 }
                 catch (Exception ex)
                 {
@@ -317,6 +463,7 @@ namespace Pepite
             UpdateMouse();
             if (hadWindows && _windows.Count == 0) DesktopHost.RefreshSystemWallpaper(_systemWallpaper);
             StateChanged?.Invoke(this, EventArgs.Empty);
+            return (opened, reused);
         }
 
         /// <summary>Only one wallpaper plays sound (the first screen that has one), otherwise audio would echo.</summary>
