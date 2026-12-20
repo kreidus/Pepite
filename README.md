@@ -98,3 +98,7 @@ Pepite/
 ```
 
 Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) pour les pages web et YouTube, et [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi) pour la capture audio. Leurs licences sont reproduites dans [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## Licence
+
+Pépite est distribué sous [licence MIT](LICENSE). Tu peux utiliser, modifier et redistribuer le code librement, à condition de conserver la mention de copyright et le texte de la licence. Le logiciel est fourni tel quel, sans garantie.
