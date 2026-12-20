@@ -2,7 +2,7 @@
 
 **Pépite** est une application Windows de fonds d'écran animés. Elle affiche une vidéo, un GIF, une vidéo YouTube, une page web ou une scène animée derrière les icônes du bureau.
 
-![Fenêtre principale de Pépite : la bibliothèque à gauche, l'aperçu de la scène Particules et les réglages à droite](docs/captures/fenetre-principale.png)
+![Fenêtre principale de Pépite : les onglets en haut, la bibliothèque en grille avec ses vignettes, et à droite l'aperçu et les options de la scène Particules](docs/captures/fenetre-principale.png)
 
 ## Télécharger
 
@@ -28,7 +28,7 @@ Merci !
 
 ## Fonctionnalités
 
-- **Une bibliothèque de fonds** : on y ajoute des fichiers, des liens ou des scènes par le bouton « ＋ Ajouter » ou en glissant-déposant.
+- **Une bibliothèque de fonds** en grille, avec une vignette par fond, une recherche, des filtres par type, des favoris et un tri (récents, nom, type). On y ajoute des fichiers, des liens ou des scènes par le bouton « Ajouter » ou en glissant-déposant. Les fonds prédéfinis (les scènes intégrées) y sont toujours proposés.
   - Vidéos : `.mp4`, `.m4v`, `.mov`, `.wmv`, `.avi`, `.mkv`, `.webm`
   - Images et GIF : `.gif`, `.jpg`, `.jpeg`, `.png`, `.bmp`, `.tif`, `.tiff`
   - Pages web : un fichier `.html` ou n'importe quelle adresse `https://…`
@@ -47,6 +47,7 @@ Merci !
 - **Des mises à jour automatiques** (si tu les acceptes au premier lancement) : Pépite installe les nouvelles versions publiées sur GitHub.
 - **Un lancement avec Windows**, l'application restant dans la zone de notification.
 - Un ajustement de l'image au choix (Remplir, Ajuster ou Étirer) et un réglage du volume.
+- **Une fenêtre en quatre onglets** : *Bibliothèque* pour choisir et appliquer un fond, *Écrans* pour voir ce qu'affiche chaque écran et chaque bureau virtuel, *Playlists* et *Réglages*. Une barre « En cours » montre en permanence ce qui tourne sur chaque écran.
 
 ## Prérequis
 
@@ -92,6 +93,7 @@ GitHub compile alors cette version et crée une **release en brouillon** avec `P
 | --- | --- |
 | Réglages, bibliothèque et playlists | `%APPDATA%\Pepite\settings.json` |
 | Scènes et script web, extraits au démarrage | `%LOCALAPPDATA%\Pepite\web` |
+| Vignettes de la bibliothèque | `%LOCALAPPDATA%\Pepite\thumbs` |
 
 Le lancement avec Windows ajoute une entrée `Pepite` dans `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Elle est retirée quand on décoche l'option.
 
@@ -100,7 +102,7 @@ Le lancement avec Windows ajoute une entrée `Pepite` dans `HKCU\Software\Micros
 ```
 Pepite/
 ├── App.xaml, App.xaml.cs        Démarrage, thème, icône dans la zone de notification
-├── MainWindow.xaml(.cs)         Fenêtre principale : bibliothèque, aperçu, réglages
+├── MainWindow.xaml(.cs)         Fenêtre principale : onglets, bibliothèque, écrans, playlists, réglages
 ├── Dialogs.cs                   Fenêtres d'ajout et de modification (scènes, playlists, liens)
 ├── SignInWindow.cs              Connexion au compte YouTube
 ├── WallpaperManager.cs          Gère les fonds sur chaque écran, les playlists et les pauses
@@ -114,6 +116,8 @@ Pepite/
 ├── VirtualDesktops.cs           Bureaux virtuels de Windows : bureau actif, changement de bureau
 ├── Updater.cs                   Mises à jour depuis les releases GitHub
 ├── Settings.cs                  Sauvegarde des réglages
+├── Thumbnails.cs                Vignettes de la bibliothèque (cache sur le disque)
+├── Assets/                      Icône de l'application et vignettes des scènes intégrées
 └── web/                         Scènes animées (HTML/JS), intégrées à l'exécutable
 ```
 
@@ -136,9 +140,9 @@ Seuls les fichiers compilés automatiquement par [GitHub Actions](https://github
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-Pépite ne collecte aucune donnée. Il se connecte uniquement aux adresses que tu ajoutes toi-même, comme des pages web ou des vidéos YouTube. Pour les vidéos YouTube, c'est la [politique de confidentialité de Google](https://policies.google.com/privacy) qui s'applique. Les réglages restent sur ton PC.
+Pépite ne collecte aucune donnée. Il se connecte uniquement aux adresses que tu ajoutes toi-même, comme des pages web ou des vidéos YouTube. Pour les vidéos YouTube, c'est la [politique de confidentialité de Google](https://policies.google.com/privacy) qui s'applique ; Pépite télécharge aussi leur miniature depuis YouTube pour l'afficher dans la bibliothèque. Les réglages restent sur ton PC.
 
-Si tu acceptes les mises à jour automatiques (la question est posée au premier lancement, et l'option se change dans les réglages), Pépite interroge de temps en temps l'API publique de GitHub pour connaître la dernière version, puis télécharge `Pepite.exe` depuis GitHub quand il y en a une nouvelle. Ces demandes ne contiennent que le numéro de version de Pépite. Le menu de l'icône propose aussi **Rechercher une mise à jour** à la demande.
+Si tu acceptes les mises à jour automatiques (la question est posée au premier lancement, et l'option se change dans les réglages), Pépite interroge de temps en temps l'API publique de GitHub pour connaître la dernière version, puis télécharge `Pepite.exe` depuis GitHub quand il y en a une nouvelle. Ces demandes ne contiennent que le numéro de version de Pépite. Le menu de l'icône et l'onglet *Réglages* proposent aussi **Rechercher une mise à jour** à la demande.
 
 ## Licence
 

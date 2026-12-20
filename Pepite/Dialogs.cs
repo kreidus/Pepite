@@ -39,8 +39,7 @@ namespace Pepite
         private static ImageSource _icon;
 
         /// <summary>The gold nugget, for the title bar of every dialog.</summary>
-        private static ImageSource AppIconSource => _icon ??= App.AppIcon == null ? null :
-            Imaging.CreateBitmapSourceFromHIcon(App.AppIcon.Handle, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+        private static ImageSource AppIconSource => _icon ??= App.IconFrames();
 
         /// <summary>Gives a window a dark title bar the colour of its background.</summary>
         internal static void DarkFrame(Window w)
@@ -111,13 +110,22 @@ namespace Pepite
             return menu;
         }
 
-        /// <summary>Opens a menu against a button, lined up with its left edge.</summary>
-        public static void OpenBelowOrAbove(ContextMenu menu, FrameworkElement target, bool above)
+        /// <summary>
+        /// Opens a menu against a button, lined up with its left edge (or its right edge with
+        /// <paramref name="alignRight"/>, for a button at the right of the window).
+        /// </summary>
+        public static void OpenBelowOrAbove(ContextMenu menu, FrameworkElement target, bool above, bool alignRight = false)
         {
             menu.PlacementTarget = target;
-            menu.Placement = above ? PlacementMode.Top : PlacementMode.Bottom;
-            menu.HorizontalOffset = -10; // the menu keeps a 10 px margin for its shadow
-            menu.VerticalOffset = above ? 4 : -4;
+            menu.HorizontalOffset = 0;
+            menu.VerticalOffset = 0;
+            // The menu keeps a 10 px margin around it for its shadow.
+            menu.Placement = PlacementMode.Custom;
+            menu.CustomPopupPlacementCallback = (popup, box, offset) => new[]
+            {
+                new CustomPopupPlacement(new Point(alignRight ? box.Width - popup.Width + 10 : -10,
+                    above ? -popup.Height + 4 : box.Height - 4), PopupPrimaryAxis.Horizontal)
+            };
             menu.IsOpen = true;
         }
 
@@ -257,7 +265,7 @@ namespace Pepite
             return dlg.ShowDialog() == true ? Entry() : null;
         }
 
-        private static FrameworkElement ColorEditor(SceneProp p, Dictionary<string, string> values, Action changed)
+        internal static FrameworkElement ColorEditor(SceneProp p, Dictionary<string, string> values, Action changed)
         {
             var swatch = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0) };
             var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
@@ -448,14 +456,14 @@ namespace Pepite
             v = max;
         }
 
-        private static FrameworkElement BoolEditor(SceneProp p, Dictionary<string, string> values, Action changed)
+        internal static FrameworkElement BoolEditor(SceneProp p, Dictionary<string, string> values, Action changed)
         {
             var cb = new CheckBox { IsChecked = values[p.Key] == "1", VerticalAlignment = VerticalAlignment.Center };
             cb.Click += (s, e) => { values[p.Key] = cb.IsChecked == true ? "1" : "0"; changed(); };
             return cb;
         }
 
-        private static FrameworkElement RangeEditor(SceneProp p, Dictionary<string, string> values, Action changed)
+        internal static FrameworkElement RangeEditor(SceneProp p, Dictionary<string, string> values, Action changed)
         {
             double.TryParse(values[p.Key], NumberStyles.Float, CultureInfo.InvariantCulture, out double v);
             var slider = new Slider

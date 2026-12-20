@@ -260,31 +260,26 @@ namespace Pepite
             Shutdown();
         }
 
-        /// <summary>Draws a little gold nugget so we don't need an .ico file.</summary>
+        private static System.IO.Stream IconStream() =>
+            typeof(App).Assembly.GetManifestResourceStream("Pepite.ico");
+
+        /// <summary>The gold nugget at the size Windows uses for small icons (tray, at the current DPI).</summary>
         private static Icon MakeIcon()
         {
-            using var bmp = new Bitmap(64, 64);
-            using (var g = Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using var path = new GraphicsPath();
-                path.AddClosedCurve(new[]
-                {
-                    new PointF(10, 34), new PointF(18, 14), new PointF(38, 8), new PointF(56, 20),
-                    new PointF(58, 42), new PointF(40, 56), new PointF(18, 54)
-                }, 0.5f);
-                using var fill = new LinearGradientBrush(new Rectangle(0, 0, 64, 64),
-                    Color.FromArgb(255, 252, 214, 112), Color.FromArgb(255, 196, 120, 18), 55f);
-                g.FillPath(fill, path);
-                using var pen = new Pen(Color.FromArgb(255, 140, 82, 10), 2.5f);
-                g.DrawPath(pen, path);
-                using var shine = new SolidBrush(Color.FromArgb(170, 255, 250, 225));
-                g.FillEllipse(shine, 20, 16, 14, 8);
-            }
-            IntPtr h = bmp.GetHicon();
-            var icon = (Icon)Icon.FromHandle(h).Clone();
-            Native.DestroyIcon(h);
-            return icon;
+            using var s = IconStream();
+            return new Icon(s, Forms.SystemInformation.SmallIconSize);
+        }
+
+        /// <summary>
+        /// The gold nugget for WPF: the 256 px frame of the .ico. As a window icon, WPF picks the
+        /// sharpest of the other sizes from the same file; as an image it scales down cleanly.
+        /// </summary>
+        internal static System.Windows.Media.Imaging.BitmapFrame IconFrames()
+        {
+            using var s = IconStream();
+            var decoder = new System.Windows.Media.Imaging.IconBitmapDecoder(s,
+                System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            return decoder.Frames.OrderByDescending(f => f.PixelWidth).First();
         }
     }
 

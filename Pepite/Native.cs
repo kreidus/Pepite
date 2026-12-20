@@ -93,9 +93,6 @@ namespace Pepite
         public static extern uint RegisterWindowMessage(string name);
 
         [DllImport("user32.dll")]
-        public static extern bool DestroyIcon(IntPtr hIcon);
-
-        [DllImport("user32.dll")]
         public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
         [DllImport("user32.dll")]

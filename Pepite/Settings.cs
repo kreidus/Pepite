@@ -40,6 +40,8 @@ namespace Pepite
         /// <summary>Forward mouse moves and clicks on the empty desktop to web/scene wallpapers.</summary>
         public bool Interactive { get; set; } = true;
         public List<Playlist> Playlists { get; set; } = new List<Playlist>();
+        /// <summary>Library entries marked with a star.</summary>
+        public List<string> Favorites { get; set; } = new List<string>();
         /// <summary>Virtual desktops with their own wallpapers, keyed by desktop id. The others use Current / Screens.</summary>
         public Dictionary<string, Assignment> Desktops { get; set; } = new Dictionary<string, Assignment>();
 
