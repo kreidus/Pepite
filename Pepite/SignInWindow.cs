@@ -25,8 +25,16 @@ namespace Pepite
             Icon = App.AppIcon;
             StartPosition = Forms.FormStartPosition.CenterScreen;
             Size = new System.Drawing.Size(560, 760);
+            BackColor = System.Drawing.Color.FromArgb(0x14, 0x15, 0x1A);
+            _web.DefaultBackgroundColor = BackColor;
             Controls.Add(_web);
             Load += async (s, e) => await StartAsync();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Native.DarkTitleBar(Handle, 0x14151A);
         }
 
         private async Task StartAsync()
@@ -47,7 +55,7 @@ namespace Pepite
             }
             catch (Exception ex)
             {
-                Forms.MessageBox.Show(this, "Impossible d'ouvrir la connexion :\n" + ex.Message, "Pépite");
+                Dialogs.Message(null, "Impossible d'ouvrir la connexion", ex.Message);
                 Close();
             }
         }

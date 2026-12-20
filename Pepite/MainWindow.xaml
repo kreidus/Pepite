@@ -30,18 +30,7 @@
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="AddBtn" Content="＋ Ajouter ▾" Click="AddMenu_Click" Padding="10,9">
-                        <Button.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="Fichier (vidéo, image, GIF, page .html, appli .exe)…" Click="Add_Click"/>
-                                <MenuItem Header="Lien YouTube…" Click="AddYouTube_Click"/>
-                                <MenuItem Header="Page web (adresse)…" Click="AddWeb_Click"/>
-                                <MenuItem Header="Scène animée…" Click="AddScene_Click"/>
-                                <Separator/>
-                                <MenuItem Header="Nouvelle playlist…" Click="AddPlaylist_Click"/>
-                            </ContextMenu>
-                        </Button.ContextMenu>
-                    </Button>
+                    <Button x:Name="AddBtn" Content="＋ Ajouter ▾" Click="AddMenu_Click" Padding="10,9"/>
                     <Button x:Name="EditBtn" Grid.Column="2" Content="Modifier" Click="Edit_Click" Padding="10,9"/>
                     <Button x:Name="RemoveBtn" Grid.Column="4" Content="Retirer" Click="Remove_Click" Padding="10,9"/>
                 </Grid>

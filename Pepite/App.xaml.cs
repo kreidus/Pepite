@@ -30,7 +30,7 @@ namespace Pepite
             _single = new Mutex(true, instanceName, out bool isNew);
             if (!isNew)
             {
-                MessageBox.Show("Pépite est déjà lancé : regarde dans la zone de notification.", "Pépite");
+                Dialogs.Message(null, "Pépite est déjà lancé", "Regarde dans la zone de notification, à côté de l'horloge.");
                 Shutdown();
                 return;
             }
@@ -77,7 +77,15 @@ namespace Pepite
 
         private void BuildTray()
         {
-            var menu = new Forms.ContextMenuStrip();
+            var menu = new Forms.ContextMenuStrip
+            {
+                Renderer = new DarkMenuRenderer(),
+                BackColor = DarkMenuRenderer.Back,
+                ForeColor = DarkMenuRenderer.Text,
+                ShowImageMargin = false,
+                Font = new Font("Segoe UI", 9.5f),
+                Padding = new Forms.Padding(4)
+            };
             menu.Items.Add("Ouvrir Pépite", null, (s, e) => _main.ShowFront());
             _pauseItem = new Forms.ToolStripMenuItem("Pause", null, (s, e) => Wallpapers.TogglePause());
             menu.Items.Add(_pauseItem);
@@ -90,6 +98,8 @@ namespace Pepite
             });
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Quitter", null, (s, e) => Quit());
+            foreach (Forms.ToolStripItem item in menu.Items)
+                if (item is Forms.ToolStripMenuItem mi) { mi.ForeColor = DarkMenuRenderer.Text; mi.Padding = new Forms.Padding(6, 5, 6, 5); }
 
             _tray = new Forms.NotifyIcon
             {
@@ -162,6 +172,71 @@ namespace Pepite
             var icon = (Icon)Icon.FromHandle(h).Clone();
             Native.DestroyIcon(h);
             return icon;
+        }
+    }
+
+    /// <summary>Paints the tray menu in the app's dark colours with a rounded highlight.</summary>
+    internal sealed class DarkMenuRenderer : Forms.ToolStripProfessionalRenderer
+    {
+        public static readonly Color Back = Color.FromArgb(0x2A, 0x2C, 0x34);
+        public static readonly Color Hover = Color.FromArgb(0x38, 0x3B, 0x45);
+        public static readonly Color Text = Color.FromArgb(0xED, 0xEE, 0xF2);
+        public static readonly Color Muted = Color.FromArgb(0x8C, 0x8F, 0x9A);
+
+        public DarkMenuRenderer() : base(new Colors()) { RoundedEdges = false; }
+
+        protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Selected || !e.Item.Enabled) return;
+            var r = new Rectangle(2, 0, e.Item.Width - 4, e.Item.Height);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using var path = Rounded(r, 6);
+            using var brush = new SolidBrush(Hover);
+            e.Graphics.FillPath(brush, path);
+        }
+
+        protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? Text : Muted;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(Forms.ToolStripSeparatorRenderEventArgs e)
+        {
+            using var pen = new Pen(Hover);
+            int y = e.Item.Height / 2;
+            e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
+        }
+
+        protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e)
+        {
+            using var pen = new Pen(Hover);
+            e.Graphics.DrawRectangle(pen, 0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
+        }
+
+        private static GraphicsPath Rounded(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            var p = new GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        private sealed class Colors : Forms.ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground => Back;
+            public override Color ImageMarginGradientBegin => Back;
+            public override Color ImageMarginGradientMiddle => Back;
+            public override Color ImageMarginGradientEnd => Back;
+            public override Color MenuBorder => Hover;
+            public override Color MenuItemBorder => Color.Transparent;
+            public override Color MenuItemSelected => Hover;
+            public override Color SeparatorDark => Hover;
+            public override Color SeparatorLight => Back;
         }
     }
 }

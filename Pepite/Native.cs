@@ -106,6 +106,32 @@ namespace Pepite
         [DllImport("user32.dll")]
         public static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, uint flags);
 
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attr, ref int value, int size);
+
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_BORDER_COLOR = 34, DWMWA_CAPTION_COLOR = 35, DWMWA_TEXT_COLOR = 36;
+
+        /// <summary>
+        /// Dark title bar for a window (Windows 10 20H1+). On Windows 11 the caption also takes
+        /// <paramref name="caption"/> (0xRRGGBB) so it blends with the window. Ignored where unsupported.
+        /// </summary>
+        public static void DarkTitleBar(IntPtr hWnd, int caption, int text = 0xEDEEF2)
+        {
+            if (hWnd == IntPtr.Zero) return;
+            try
+            {
+                int on = 1;
+                DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int));
+                int bg = ToColorRef(caption), fg = ToColorRef(text);
+                DwmSetWindowAttribute(hWnd, DWMWA_CAPTION_COLOR, ref bg, sizeof(int));
+                DwmSetWindowAttribute(hWnd, DWMWA_BORDER_COLOR, ref bg, sizeof(int));
+                DwmSetWindowAttribute(hWnd, DWMWA_TEXT_COLOR, ref fg, sizeof(int));
+            }
+            catch { }
+        }
+
+        private static int ToColorRef(int rgb) => ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+
         public static string ClassOf(IntPtr hWnd)
         {
             var sb = new StringBuilder(256);

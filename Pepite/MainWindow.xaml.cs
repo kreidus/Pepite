@@ -37,6 +37,11 @@ namespace Pepite
         public MainWindow()
         {
             InitializeComponent();
+            AddBtn.ContextMenu = Dialogs.AddMenu(kind =>
+            {
+                if (kind == "playlist") NewPlaylist();
+                else AddNew(this, kind);
+            }, withPlaylist: true);
 
             var iconSource = Imaging.CreateBitmapSourceFromHIcon(App.AppIcon.Handle, Int32Rect.Empty,
                 BitmapSizeOptions.FromEmptyOptions());
@@ -68,6 +73,7 @@ namespace Pepite
 
             // Create the HWND now (even when started in the tray) so we hear about Explorer restarts.
             new WindowInteropHelper(this).EnsureHandle();
+            Dialogs.DarkFrame(this);
             HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(WndProc);
 
             _loading = false;
@@ -133,43 +139,79 @@ namespace Pepite
             return item;
         }
 
-        private void AddMenu_Click(object sender, RoutedEventArgs e)
-        {
-            var menu = AddBtn.ContextMenu;
-            menu.PlacementTarget = AddBtn;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-            menu.IsOpen = true;
-        }
+        private void AddMenu_Click(object sender, RoutedEventArgs e) => Dialogs.OpenBelowOrAbove(AddBtn.ContextMenu, AddBtn, above: true);
 
-        private void AddWeb_Click(object sender, RoutedEventArgs e)
+        /// <summary>
+        /// Asks for a new file / YouTube link / web page / scene (<paramref name="kind"/> as in
+        /// <see cref="Dialogs.AddMenu"/>), adds it to the library and returns what was added.
+        /// </summary>
+        private System.Collections.Generic.List<(string Path, string Label)> AddNew(Window owner, string kind)
         {
-            string clip = null;
-            try { if (Clipboard.ContainsText()) clip = Clipboard.GetText().Trim(); } catch { }
-            string url = Dialogs.AskText(this, "Ajouter une page web", "Page web",
-                "L'adresse d'un site ou d'un fond web (https://…). La page s'affiche en plein écran derrière les icônes ; " +
-                "elle reçoit la souris et, si elle le gère, le son du PC.",
-                MediaKinds.IsWebUrl(clip) && !YouTube.IsYouTube(clip) ? clip : "https://");
-            if (url == null) return;
-            if (!url.Contains("://")) url = "https://" + url;
-            if (!MediaKinds.IsWebUrl(url))
+            var added = new System.Collections.Generic.List<LibItem>();
+            switch (kind)
             {
-                MessageBox.Show(this, "Adresse invalide.", "Pépite", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                case "file":
+                    var dlg = new Microsoft.Win32.OpenFileDialog
+                    {
+                        Filter = MediaKinds.DialogFilter,
+                        Multiselect = true,
+                        Title = "Ajouter des fonds d'écran"
+                    };
+                    if (dlg.ShowDialog(owner) == true) added.AddRange(AddFiles(dlg.FileNames));
+                    break;
+
+                case "youtube":
+                {
+                    string clip = ClipboardText();
+                    string url = AskYouTubeLink(owner, YouTube.IsYouTube(clip) ? clip : "");
+                    if (url == null) break;
+                    if (!YouTube.IsYouTube(url))
+                    {
+                        Dialogs.Message(owner, "Lien non reconnu", "Ce n'est pas un lien YouTube reconnu (vidéo, playlist, live ou short).");
+                        break;
+                    }
+                    added.Add(AddYouTube(url));
+                    break;
+                }
+
+                case "web":
+                {
+                    string clip = ClipboardText();
+                    string url = Dialogs.AskText(owner, "Ajouter une page web", "Page web",
+                        "L'adresse d'un site ou d'un fond web (https://…). La page s'affiche en plein écran derrière les icônes ; " +
+                        "elle reçoit la souris et, si elle le gère, le son du PC.",
+                        MediaKinds.IsWebUrl(clip) && !YouTube.IsYouTube(clip) ? clip : "https://");
+                    if (url == null) break;
+                    if (!url.Contains("://")) url = "https://" + url;
+                    if (!MediaKinds.IsWebUrl(url))
+                    {
+                        Dialogs.Message(owner, "Adresse invalide", "Vérifie l'adresse de la page : elle doit ressembler à https://exemple.com.");
+                        break;
+                    }
+                    added.Add(YouTube.IsYouTube(url) ? AddYouTube(url) : AddEntry(url));
+                    break;
+                }
+
+                case "scene":
+                {
+                    string entry = Dialogs.EditScene(owner, null, PreviewScene);
+                    if (entry != null) added.Add(AddEntry(entry));
+                    else if (SelectedItem != null) Preview(SelectedItem.Path); else ClearPreview();
+                    break;
+                }
             }
-            if (YouTube.IsYouTube(url)) { AddYouTube(url); return; }
-            AddEntry(url);
+            return added.Select(i => (i.Path, i.Name)).ToList();
         }
 
-        private void AddScene_Click(object sender, RoutedEventArgs e)
+        private static string ClipboardText()
         {
-            string entry = Dialogs.EditScene(this, null, PreviewScene);
-            if (entry != null) AddEntry(entry);
-            else if (SelectedItem != null) Preview(SelectedItem.Path); else ClearPreview();
+            try { if (Clipboard.ContainsText()) return Clipboard.GetText().Trim(); } catch { }
+            return null;
         }
 
-        private void AddPlaylist_Click(object sender, RoutedEventArgs e)
+        private void NewPlaylist()
         {
-            var pl = Dialogs.EditPlaylist(this, null, _items.Select(i => (i.Path, i.Name)));
+            var pl = Dialogs.EditPlaylist(this, null, _items.Select(i => (i.Path, i.Name)), AddNew);
             if (pl == null) return;
             S.Playlists.Add(pl);
             AddEntry(Playlists.PathOf(pl));
@@ -204,7 +246,7 @@ namespace Pepite
                 case "Playlist":
                     var existing = Playlists.Find(item.Path);
                     if (existing == null) return;
-                    if (Dialogs.EditPlaylist(this, existing, _items.Select(i => (i.Path, i.Name))) == null) return;
+                    if (Dialogs.EditPlaylist(this, existing, _items.Select(i => (i.Path, i.Name)), AddNew) == null) return;
                     S.Save();
                     W.PlaylistChanged(item.Path);
                     RefreshState();
@@ -214,33 +256,24 @@ namespace Pepite
 
         private void PreviewScene(string entry) => Preview(entry);
 
-        private void AddFiles(string[] paths)
+        private System.Collections.Generic.List<LibItem> AddFiles(string[] paths)
         {
-            LibItem last = null;
+            var added = new System.Collections.Generic.List<LibItem>();
             foreach (var p in paths)
             {
                 if (MediaKinds.Kind(p) == null) continue;
-                last = _items.FirstOrDefault(i => string.Equals(i.Path, p, StringComparison.OrdinalIgnoreCase));
-                if (last == null)
+                var item = _items.FirstOrDefault(i => string.Equals(i.Path, p, StringComparison.OrdinalIgnoreCase));
+                if (item == null)
                 {
-                    last = new LibItem { Path = p };
-                    _items.Add(last);
+                    item = new LibItem { Path = p };
+                    _items.Add(item);
                 }
+                added.Add(item);
             }
             SaveLibrary();
-            if (last != null) LibraryList.SelectedItem = last;
+            if (added.Count > 0) LibraryList.SelectedItem = added[^1];
             RefreshState();
-        }
-
-        private void Add_Click(object sender, RoutedEventArgs e)
-        {
-            var dlg = new Microsoft.Win32.OpenFileDialog
-            {
-                Filter = MediaKinds.DialogFilter,
-                Multiselect = true,
-                Title = "Ajouter des fonds d'écran"
-            };
-            if (dlg.ShowDialog(this) == true) AddFiles(dlg.FileNames);
+            return added;
         }
 
         private void OnDrop(object sender, DragEventArgs e)
@@ -256,22 +289,8 @@ namespace Pepite
 
         // ---------- YouTube ----------
 
-        private void AddYouTube_Click(object sender, RoutedEventArgs e)
-        {
-            string clip = null;
-            try { if (Clipboard.ContainsText()) clip = Clipboard.GetText().Trim(); } catch { }
-            string url = AskYouTubeLink(YouTube.IsYouTube(clip) ? clip : "");
-            if (url == null) return;
-            if (!YouTube.IsYouTube(url))
-            {
-                MessageBox.Show(this, "Ce n'est pas un lien YouTube reconnu (vidéo, playlist, live ou short).", "Pépite",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-            AddYouTube(url);
-        }
-
-        private async void AddYouTube(string url)
+        /// <summary>Adds a YouTube link to the library; its title arrives a moment later.</summary>
+        private LibItem AddYouTube(string url)
         {
             url = url.Trim();
             var item = _items.FirstOrDefault(i => string.Equals(i.Path, url, StringComparison.OrdinalIgnoreCase));
@@ -283,55 +302,25 @@ namespace Pepite
             }
             LibraryList.SelectedItem = item;
             RefreshState();
-
-            if (item.Title == null)
-            {
-                string title = await YouTube.GetTitleAsync(url);
-                if (title != null)
-                {
-                    item.Title = title;
-                    S.Titles[url] = title;
-                    S.Save();
-                    RefreshState();
-                }
-            }
+            if (item.Title == null) _ = FetchTitleAsync(item);
+            return item;
         }
 
-        /// <summary>Small dark dialog asking for a YouTube link. Returns null if cancelled.</summary>
-        private string AskYouTubeLink(string initial)
+        private async System.Threading.Tasks.Task FetchTitleAsync(LibItem item)
         {
-            var box = new TextBox
-            {
-                Text = initial, Padding = new Thickness(8, 6, 8, 6), FontSize = 13,
-                Background = (Brush)FindResource("Bg"), Foreground = (Brush)FindResource("Text"),
-                BorderBrush = (Brush)FindResource("Hover"), CaretBrush = Brushes.White
-            };
-            var ok = new Button { Content = "Ajouter", Style = (Style)FindResource("Accent"), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-            var cancel = new Button { Content = "Annuler", IsCancel = true };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-            buttons.Children.Add(ok);
-            buttons.Children.Add(cancel);
-
-            var panel = new StackPanel { Margin = new Thickness(20) };
-            panel.Children.Add(new TextBlock { Text = "Lien YouTube", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Text") });
-            panel.Children.Add(new TextBlock
-            {
-                Text = "Vidéo, playlist, live ou short. Connecte-toi à YouTube pour profiter de Premium (sans pubs).",
-                Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 4, 0, 12), TextWrapping = TextWrapping.Wrap
-            });
-            panel.Children.Add(box);
-            panel.Children.Add(buttons);
-
-            var dlg = new Window
-            {
-                Title = "Ajouter une vidéo YouTube", Owner = this, Width = 520, SizeToContent = SizeToContent.Height,
-                ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Background = (Brush)FindResource("Panel"), Content = panel, ShowInTaskbar = false
-            };
-            ok.Click += (s, e) => dlg.DialogResult = true;
-            dlg.Loaded += (s, e) => { box.Focus(); box.SelectAll(); };
-            return dlg.ShowDialog() == true ? box.Text.Trim() : null;
+            string url = item.Path;
+            string title = await YouTube.GetTitleAsync(url);
+            if (title == null) return;
+            item.Title = title;
+            S.Titles[url] = title;
+            S.Save();
+            RefreshState();
         }
+
+        /// <summary>Asks for a YouTube link. Returns null if cancelled.</summary>
+        private static string AskYouTubeLink(Window owner, string initial) =>
+            Dialogs.AskText(owner, "Ajouter une vidéo YouTube", "Lien YouTube",
+                "Vidéo, playlist, live ou short. Connecte-toi à YouTube pour profiter de Premium (sans pubs).", initial);
 
         private bool _signedIn;
 
@@ -347,8 +336,8 @@ namespace Pepite
         {
             if (_signedIn)
             {
-                if (MessageBox.Show(this, "Se déconnecter de YouTube dans Pépite ?", "Pépite",
-                        MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (!Dialogs.Confirm(this, "Se déconnecter de YouTube ?",
+                        "Les fonds YouTube seront lus sans ton compte, donc sans les avantages de Premium.", "Se déconnecter")) return;
                 await YouTube.SignOutAsync(new WindowInteropHelper(this).Handle);
             }
             else
@@ -532,8 +521,7 @@ namespace Pepite
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Impossible d'appliquer ce fond :\n" + ex.Message, "Pépite",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                Dialogs.Message(this, "Impossible d'appliquer ce fond", ex.Message);
             }
         }
 
@@ -577,7 +565,7 @@ namespace Pepite
         private void StartupCheck_Click(object sender, RoutedEventArgs e)
         {
             try { Settings.StartWithWindows = StartupCheck.IsChecked == true; }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Pépite"); }
+            catch (Exception ex) { Dialogs.Message(this, "Lancement avec Windows", ex.Message); }
             StartupCheck.IsChecked = Settings.StartWithWindows;
         }
 
