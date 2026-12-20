@@ -137,12 +137,22 @@ namespace Pepite
             });
         }
 
-        /// <summary>Removes what an earlier update left behind.</summary>
+        /// <summary>Removes what an earlier update left behind. Only call it before this run downloads anything.</summary>
         public static void CleanUp()
         {
             if (Environment.ProcessPath == null) return;
             foreach (var f in new[] { OldPath, NewPath, NewPath + ".part" })
                 try { if (File.Exists(f)) File.Delete(f); } catch { }
+        }
+
+        /// <summary>
+        /// Removes only the previous exe, which may still be closing when this one starts.
+        /// Never the ".new" file: by then it can be an update this run has just downloaded.
+        /// </summary>
+        public static void CleanUpOld()
+        {
+            if (Environment.ProcessPath == null) return;
+            try { if (File.Exists(OldPath)) File.Delete(OldPath); } catch { }
         }
     }
 }

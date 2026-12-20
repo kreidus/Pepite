@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -98,7 +99,7 @@ namespace Pepite
         {
             if (!Updater.Supported) return;
             Updater.CleanUp();
-            After(TimeSpan.FromSeconds(30), Updater.CleanUp); // the previous version may still be closing
+            After(TimeSpan.FromSeconds(30), Updater.CleanUpOld); // the previous version may still be closing
             After(TimeSpan.FromSeconds(20), () => { AskAboutUpdates(); _ = CheckForUpdateAsync(manual: false); });
             _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
             _updateTimer.Tick += (s, e) => _ = CheckForUpdateAsync(manual: false);
@@ -133,6 +134,7 @@ namespace Pepite
             _updateBusy = true;
             try
             {
+                if (_updateFile != null && !File.Exists(_updateFile)) _updateFile = null; // removed meanwhile: fetch it again
                 if (_updateFile == null)
                 {
                     _update = await Updater.CheckAsync();
@@ -166,9 +168,20 @@ namespace Pepite
             InstallUpdate();
         }
 
-        private void InstallUpdate()
+        private async void InstallUpdate()
         {
             if (_updateFile == null) return;
+            if (!File.Exists(_updateFile))
+            {
+                // The download went missing: fetch it again rather than fail.
+                try { _updateFile = await Updater.DownloadAsync(_update); }
+                catch (Exception ex)
+                {
+                    _updateFile = null;
+                    Dialogs.Message(_main, "Mise à jour impossible", ex.Message);
+                    return;
+                }
+            }
             try
             {
                 SaveAssignments();
