@@ -89,4 +89,4 @@ Pepite/
 └── web/                         Scènes animées (HTML/JS), intégrées à l'exécutable
 ```
 
-Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) pour les pages web et YouTube, et [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi) pour la capture audio.
+Bibliothèques utilisées : [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) pour les pages web et YouTube, et [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi) pour la capture audio. Leurs licences sont reproduites dans [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
